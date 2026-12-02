@@ -478,19 +478,14 @@ int setfpscap(lua_State *L)
 }
 int getfpscap(lua_State *L)
 {
-
-    // A failed read must not look like a real cap of 60.
     __try
     {
         const int32_t cap = *reinterpret_cast<int32_t *>(Offsets::Flags::TaskSchedulerTargetFps);
-        if (cap > 0)
-            lua_pushinteger(L, cap);
-        else
-            lua_pushnil(L);
+        lua_pushinteger(L, cap > 0 ? cap : 0);
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
-        lua_pushnil(L);
+        lua_pushinteger(L, 0);
     }
     return 1;
 }

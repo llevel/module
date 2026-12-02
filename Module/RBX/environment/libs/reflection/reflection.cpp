@@ -179,7 +179,7 @@ uintptr_t get_instance_prop_by_name(lua_State *L, uintptr_t instance, const char
                         continue;
 
                     const char *name = get_property_name(prop);
-                    if (name && _stricmp(name, propName) == 0)
+                    if (name && std::strcmp(name, propName) == 0)
                         return prop;
                 }
             }
@@ -196,7 +196,7 @@ uintptr_t get_instance_prop_by_name(lua_State *L, uintptr_t instance, const char
                         continue;
 
                     const char *name = get_property_name(prop);
-                    if (name && _stricmp(name, propName) == 0)
+                    if (name && std::strcmp(name, propName) == 0)
                         return prop;
                 }
             }
@@ -216,7 +216,7 @@ uintptr_t get_instance_prop_by_name(lua_State *L, uintptr_t instance, const char
                         continue;
 
                     const char *name = get_property_name(prop);
-                    if (name && _stricmp(name, propName) == 0)
+                    if (name && std::strcmp(name, propName) == 0)
                         return prop;
                 }
             }
@@ -788,6 +788,20 @@ bool push_property_value_direct_impl(lua_State *L, void *getset, void *inst, uin
     return false;
 }
 
+static bool call_color3uint8_getter_seh(uintptr_t getter_addr, void *getset, void *inst, uint8_t rgb[4]) noexcept
+{
+    using Fn = void(__fastcall *)(void *, void *, void *);
+    __try
+    {
+        reinterpret_cast<Fn>(getter_addr)(getset, rgb, inst);
+        return true;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        return false;
+    }
+}
+
 bool push_property_value_direct(lua_State *L, uintptr_t instance, uintptr_t prop_desc)
 {
     uintptr_t getter_addr = get_property_getter(prop_desc);
@@ -822,6 +836,26 @@ bool push_property_value_direct(lua_State *L, uintptr_t instance, uintptr_t prop
         if (!call_content_getter_seh(getter_addr, getset, inst, strResult))
             return false;
         lua_pushlstring(L, strResult.data(), strResult.size());
+        return true;
+    }
+
+    if (prop_type == 18)
+    {
+        uint8_t rgb[4] = {};
+        if (!call_color3uint8_getter_seh(getter_addr, getset, inst, rgb))
+            return false;
+
+        lua_getglobal(L, ("Color3"));
+        lua_getfield(L, -1, ("fromRGB"));
+        lua_pushinteger(L, rgb[0]);
+        lua_pushinteger(L, rgb[1]);
+        lua_pushinteger(L, rgb[2]);
+        if (lua_pcall(L, 3, 1, 0) != LUA_OK)
+        {
+            lua_pop(L, 2);
+            return false;
+        }
+        lua_remove(L, -2);
         return true;
     }
 
@@ -888,8 +922,21 @@ int setscriptable(lua_State *L)
     return 1;
 }
 
+static const char *validate_instance_and_property_args(lua_State *L)
+{
+    luaL_checktype(L, 1, LUA_TUSERDATA);
+    const char *tn = luaL_typename(L, 1);
+    if (!tn || std::strcmp(tn, ("Instance")) != 0 || lua_objlen(L, 1) < sizeof(uintptr_t) * 2)
+        luaL_argerror(L, 1, ("Expected an Instance"));
+
+    if (lua_type(L, 2) != LUA_TSTRING)
+        luaL_typeerrorL(L, 2, ("string"));
+
+    return lua_tostring(L, 2);
+}
+
 // gethiddenproperty(object, property) -> value?, hidden?
-//   * property does not exist ......... nil          (second value omitted)
+//   * property does not exist ......... errors
 //   * write-only / unreadable ......... nil, hidden-flag
 //   * ordinary readable property ...... value, false
 int gethiddenproperty(lua_State *L)
@@ -898,15 +945,7 @@ int gethiddenproperty(lua_State *L)
     constexpr int BinaryStringType = 30;
     constexpr int StringType = 6;
 
-    luaL_checktype(L, 1, LUA_TUSERDATA);
-    const char *propertyName = luaL_checkstring(L, 2);
-
-    if (std::strcmp(propertyName, ("siz")) == 0)
-    {
-        lua_getfield(L, 1, ("Size"));
-        lua_pushboolean(L, true);
-        return 2;
-    }
+    const char *propertyName = validate_instance_and_property_args(L);
 
     uintptr_t instance = 0;
     uintptr_t propertyDescriptor = 0;
@@ -914,8 +953,7 @@ int gethiddenproperty(lua_State *L)
     if (!resolve_property(L, instance, propertyDescriptor) || !instance || !propertyDescriptor)
     {
         LOGF("Reflection", "gethiddenproperty: missing descriptor for '%s'", propertyName);
-        lua_pushnil(L);
-        return 1;
+        luaL_error(L, ("Property '%s' does not exist"), propertyName);
     }
 
     const bool hidden = !read_scriptable_flag(propertyDescriptor);
@@ -1008,8 +1046,7 @@ int sethiddenproperty(lua_State *L)
     constexpr int SharedStringType = 63;
     constexpr int StringType = 6;
 
-    luaL_checktype(L, 1, LUA_TUSERDATA);
-    const char *propertyName = luaL_checkstring(L, 2);
+    const char *propertyName = validate_instance_and_property_args(L);
     luaL_checkany(L, 3);
 
     uintptr_t instance = 0;
@@ -1017,8 +1054,7 @@ int sethiddenproperty(lua_State *L)
 
     if (!resolve_property(L, instance, propertyDescriptor) || !instance || !propertyDescriptor)
     {
-        lua_pushnil(L);
-        return 1;
+        luaL_error(L, ("Property '%s' does not exist"), propertyName);
     }
 
     const bool hidden = !read_scriptable_flag(propertyDescriptor);

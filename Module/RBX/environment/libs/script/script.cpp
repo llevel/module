@@ -702,41 +702,35 @@ int getrenv(lua_State *L)
     lua_check(L, 0);
     lua_State *RobloxState = L->global->mainthread;
 
-    if (RenvCacheState != RobloxState)
-    {
-        RenvCache = nullptr;
-        RenvCacheState = RobloxState;
-    }
-
-    if (!RenvCache)
-    {
-        LuaTable *clone = luaH_clone(L, RobloxState->gt);
-
-        lua_rawcheckstack(L, 2);
-        luaC_threadbarrier(L);
-        luaC_threadbarrier(RobloxState);
-        L->top->value.p = clone;
-        L->top->tt = LUA_TTABLE;
-        L->top++;
-
-        lua_pushvalue(L, -1);
-        lua_ref(L, -1);
-        lua_pop(L, 1);
-
-        lua_rawgeti(L, LUA_REGISTRYINDEX, 2);
-        lua_setfield(L, -2, ("_G"));
-        lua_rawgeti(L, LUA_REGISTRYINDEX, 4);
-        lua_setfield(L, -2, ("shared"));
-
-        RenvCache = clone;
-        lua_pop(L, 1);
-    }
-
-    lua_rawcheckstack(L, 1);
+    lua_rawcheckstack(L, 3);
     luaC_threadbarrier(L);
-    L->top->value.p = RenvCache;
+    luaC_threadbarrier(RobloxState);
+    L->top->value.p = RobloxState->gt;
     L->top->tt = LUA_TTABLE;
     L->top++;
+
+    const uint8_t wasReadonly = RobloxState->gt->readonly;
+    RobloxState->gt->readonly = 0;
+
+    lua_getfield(L, -1, ("_G"));
+    const bool hasG = !lua_isnil(L, -1);
+    lua_pop(L, 1);
+    if (!hasG)
+    {
+        lua_rawgeti(L, LUA_REGISTRYINDEX, 2);
+        lua_setfield(L, -2, ("_G"));
+    }
+
+    lua_getfield(L, -1, ("shared"));
+    const bool hasShared = !lua_isnil(L, -1);
+    lua_pop(L, 1);
+    if (!hasShared)
+    {
+        lua_rawgeti(L, LUA_REGISTRYINDEX, 4);
+        lua_setfield(L, -2, ("shared"));
+    }
+
+    RobloxState->gt->readonly = wasReadonly;
 
     return 1;
 }

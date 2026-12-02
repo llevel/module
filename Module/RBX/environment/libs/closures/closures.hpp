@@ -856,9 +856,21 @@ static int hookfunction(lua_State *L, int targetIndex, int hookIndex)
 
         // hookfunction returns the body present at the moment of this
         // hook, while restorefunction retains the first unhooked body.
-        push_clone(L, target);
+        if (record.HookRef != LUA_NOREF && (!target->isC || target->c.f == HookCDispatcher))
+        {
+            lua_getref(L, record.HookRef);
+            Closure *prevHook = to_closure(L, -1);
+            lua_pop(L, 1);
+            push_clone(L, prevHook);
+        }
+        else
+        {
+            push_clone(L, target);
+        }
         previousRef = lua_ref(L, -1);
         lua_pop(L, 1);
+        if (!target->isC && target->l.p)
+            HookProtoRecords.erase(target->l.p);
         if (record.HookRef != LUA_NOREF)
         {
             lua_unref(L, record.HookRef);
@@ -962,9 +974,11 @@ static int restorefunction(lua_State *L)
     auto it = HookRecords.find(target);
     if (it == HookRecords.end() || it->second.OriginalRef == LUA_NOREF)
     {
-        lua_pushboolean(L, false);
-        return 1;
+        luaL_error(L, ("restorefunction: function is not hooked"));
     }
+
+    if (!target->isC && target->l.p)
+        HookProtoRecords.erase(target->l.p);
 
     lua_getref(L, it->second.OriginalRef);
     Closure *original = to_closure(L, -1);
