@@ -350,6 +350,9 @@ static bool InitializeGameImpl()
 	if (!Shared::RobloxState)
 		return false;
 
+	InitializationPhase = "sync Luau flags";
+	SyncClientLuauFlags();
+
 	InitializationPhase = "lua_newthread";
 	Shared::ExploitThread = lua_newthread(Shared::RobloxState);
 	if (!Shared::ExploitThread)

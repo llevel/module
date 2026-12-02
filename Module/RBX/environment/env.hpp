@@ -36,3 +36,4 @@ public:
 };
 
 extern EnvironmentAPI* Environment;
+void SyncClientLuauFlags();

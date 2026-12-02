@@ -169,7 +169,7 @@ void ApplyLuauFlags(){
 #endif
 }
 // Client Luau FFlag mirror
-
+LUAU_FASTFLAG(LuauBufferCage)
 LUAU_FASTFLAG(LuauBufferSweep)
 LUAU_FASTFLAG(LuauCageSplitData)
 LUAU_FASTFLAG(LuauCoroutineFinally)
@@ -241,66 +241,121 @@ namespace{	enum class ClientFlagKind	{		Unknown,		Boolean,		Integer,	};
 // Direct flag storage in the client image. The registry scan below cannot
 // see every flag (some are optimised out of the FFlag registry), so the VM-
 // critical ones are read from their storage bytes instead.
-namespace LuauClientFlags{	static uintptr_t SaltedInterningTable = REBASE(0x8167440);
-	static uintptr_t CageSplitData = REBASE(0x81679A8);
-	static uintptr_t BufferCage = REBASE(0x81673C0);
-	static uintptr_t BufferSweep = REBASE(0x81679C8);
-	static uintptr_t IsYieldableSimplify = REBASE(0x8167380);
-	static uintptr_t LoadExplicitGcDisable = REBASE(0x8167460);
-	static uintptr_t GcTraceUdata = REBASE(0x8167420);
-	static uintptr_t CoroutineFinally = REBASE(0x8167360);
-	static uintptr_t RuntimeFeedback = REBASE(0x8167400);
-	static uintptr_t GcHeapShrinkFix = REBASE(0x81673E0);
-}static bool ReadLuauClientFlag(uintptr_t Address){	__try	{		return *reinterpret_cast<const std::uint8_t*>(Address) != 0;
-	}	__except (EXCEPTION_EXECUTE_HANDLER)	{		return false;
-	}}void SyncClientLuauFlags(){	static bool AlreadySynced = false;
-	if (AlreadySynced)		return;
+namespace LuauClientFlags
+{
+	static uintptr_t SaltedInterningTable = REBASE(0x82d8270);
+	static uintptr_t BufferCage = REBASE(0x82d7400);
+	static uintptr_t IsYieldableSimplify = REBASE(0x82d73c0);
+	static uintptr_t LoadExplicitGcDisable = REBASE(0x82d74a0);
+	static uintptr_t GcTraceUdata = REBASE(0x82d7460);
+	static uintptr_t RuntimeFeedback = REBASE(0x82d7440);
+	static uintptr_t GcHeapShrinkFix = REBASE(0x82d7420);
+}
+
+static bool ReadLuauClientFlag(uintptr_t Address)
+{
+	__try
+	{
+		return *reinterpret_cast<const std::uint8_t*>(Address) != 0;
+	}
+	__except (EXCEPTION_EXECUTE_HANDLER)
+	{
+		return false;
+	}
+}
+
+void SyncClientLuauFlags()
+{
+	static bool AlreadySynced = false;
+	if (AlreadySynced)
+		return;
 	AlreadySynced = true;
+
 	FFlag::LuauSaltedInterningTable.value = ReadLuauClientFlag(LuauClientFlags::SaltedInterningTable);
-	FFlag::LuauCageSplitData.value = ReadLuauClientFlag(LuauClientFlags::CageSplitData);
 	FFlag::LuauBufferCage.value = ReadLuauClientFlag(LuauClientFlags::BufferCage);
-	FFlag::LuauBufferSweep.value = ReadLuauClientFlag(LuauClientFlags::BufferSweep);
 	FFlag::LuauIsYieldableSimplify.value = ReadLuauClientFlag(LuauClientFlags::IsYieldableSimplify);
 	FFlag::LuauLoadExplicitGcDisable.value = ReadLuauClientFlag(LuauClientFlags::LoadExplicitGcDisable);
 	FFlag::LuauGcTraceUdata.value = ReadLuauClientFlag(LuauClientFlags::GcTraceUdata);
-	FFlag::LuauCoroutineFinally.value = ReadLuauClientFlag(LuauClientFlags::CoroutineFinally);
 	FFlag::LuauRuntimeFeedback.value = ReadLuauClientFlag(LuauClientFlags::RuntimeFeedback);
 	DFFlag::LuauGcHeapShrinkFix.value = ReadLuauClientFlag(LuauClientFlags::GcHeapShrinkFix);
-	LOGF("Environment",		"Luau VM flags: salted=%d cage=%d buffcage=%d sweep=%d yieldable=%d gcdisable=%d "		"gcudata=%d corofinally=%d feedback=%d gcshrink=%d",		FFlag::LuauSaltedInterningTable.value ? 1 : 0,		FFlag::LuauCageSplitData.value ? 1 : 0,		FFlag::LuauBufferCage.value ? 1 : 0,		FFlag::LuauBufferSweep.value ? 1 : 0,		FFlag::LuauIsYieldableSimplify.value ? 1 : 0,		FFlag::LuauLoadExplicitGcDisable.value ? 1 : 0,		FFlag::LuauGcTraceUdata.value ? 1 : 0,		FFlag::LuauCoroutineFinally.value ? 1 : 0,		FFlag::LuauRuntimeFeedback.value ? 1 : 0,		DFFlag::LuauGcHeapShrinkFix.value ? 1 : 0);
-	struct BoolFlagBinding	{		const char* Name;
+
+	LOGF("Environment",
+		"Luau VM flags: salted=%d buffcage=%d yieldable=%d gcdisable=%d gcudata=%d feedback=%d gcshrink=%d",
+		FFlag::LuauSaltedInterningTable.value ? 1 : 0,
+		FFlag::LuauBufferCage.value ? 1 : 0,
+		FFlag::LuauIsYieldableSimplify.value ? 1 : 0,
+		FFlag::LuauLoadExplicitGcDisable.value ? 1 : 0,
+		FFlag::LuauGcTraceUdata.value ? 1 : 0,
+		FFlag::LuauRuntimeFeedback.value ? 1 : 0,
+		DFFlag::LuauGcHeapShrinkFix.value ? 1 : 0);
+
+	struct BoolFlagBinding
+	{
+		const char* Name;
 		Luau::FValue<bool>* Local;
 	};
-	struct IntFlagBinding	{		const char* Name;
+	struct IntFlagBinding
+	{
+		const char* Name;
 		Luau::FValue<int>* Local;
 	};
-	static const BoolFlagBinding kBoolFlags[] = {		{ "LuauPcallErrorContinuationReentry", &FFlag::LuauPcallErrorContinuationReentry },		{ "LuauPromoteProto", &FFlag::LuauPromoteProto },		{ "LuauSandboxFreezesVectorMetatable", &FFlag::LuauSandboxFreezesVectorMetatable },		{ "LuauSkipDebugLocked", &FFlag::LuauSkipDebugLocked },		{ "DebugLuauBufferVectorLibrary", &FFlag::DebugLuauBufferVectorLibrary },		{ "DebugLuauUserDefinedClassesRuntime", &FFlag::DebugLuauUserDefinedClassesRuntime },		{ "FixMathNoisePrecision", &FFlag::FixMathNoisePrecision },		{ "LuauOptimizeStringGsub", &DFFlag::LuauOptimizeStringGsub },		{ "LuauOptimizeStringSplit", &DFFlag::LuauOptimizeStringSplit },	};
-	static const IntFlagBinding kIntFlags[] = {		{ "LuauInlineHitsThreshold", &FInt::LuauInlineHitsThreshold },	};
+	static const BoolFlagBinding kBoolFlags[] = {
+		{ "LuauPcallErrorContinuationReentry", &FFlag::LuauPcallErrorContinuationReentry },
+		{ "LuauPromoteProto", &FFlag::LuauPromoteProto },
+		{ "LuauSandboxFreezesVectorMetatable", &FFlag::LuauSandboxFreezesVectorMetatable },
+		{ "LuauSkipDebugLocked", &FFlag::LuauSkipDebugLocked },
+		{ "DebugLuauBufferVectorLibrary", &FFlag::DebugLuauBufferVectorLibrary },
+		{ "DebugLuauUserDefinedClassesRuntime", &FFlag::DebugLuauUserDefinedClassesRuntime },
+		{ "FixMathNoisePrecision", &FFlag::FixMathNoisePrecision },
+		{ "LuauOptimizeStringGsub", &DFFlag::LuauOptimizeStringGsub },
+		{ "LuauOptimizeStringSplit", &DFFlag::LuauOptimizeStringSplit },
+	};
+	static const IntFlagBinding kIntFlags[] = {
+		{ "LuauInlineHitsThreshold", &FInt::LuauInlineHitsThreshold },
+	};
+
 	int Matched = 0;
 	int Changed = 0;
 	int Missing = 0;
-	for (const BoolFlagBinding& Binding : kBoolFlags)	{		ClientFlagKind Kind = ClientFlagKind::Unknown;
+	for (const BoolFlagBinding& Binding : kBoolFlags)
+	{
+		ClientFlagKind Kind = ClientFlagKind::Unknown;
 		const uintptr_t Storage = FindClientFlagStorage(Binding.Name, Kind);
 		unsigned char ClientValue = 0;
-		if (Kind != ClientFlagKind::Boolean || !SafeReadFlag(Storage, &ClientValue, sizeof(ClientValue)))		{			++Missing;
-			LOGF("Environment", "Luau flag %s: client value unavailable, keeping local=%d",				Binding.Name, Binding.Local->value ? 1 : 0);
+		if (Kind != ClientFlagKind::Boolean || !SafeReadFlag(Storage, &ClientValue, sizeof(ClientValue)))
+		{
+			++Missing;
 			continue;
-		}		++Matched;
+		}
+		++Matched;
 		const bool ClientBool = ClientValue != 0;
-		if (Binding.Local->value != ClientBool)		{			++Changed;
-			LOGF("Environment", "Luau flag %s: local=%d -> client=%d",				Binding.Name, Binding.Local->value ? 1 : 0, ClientBool ? 1 : 0);
+		if (Binding.Local->value != ClientBool)
+		{
+			++Changed;
 			Binding.Local->value = ClientBool;
-		}	}	for (const IntFlagBinding& Binding : kIntFlags)	{		ClientFlagKind Kind = ClientFlagKind::Unknown;
+		}
+	}
+	for (const IntFlagBinding& Binding : kIntFlags)
+	{
+		ClientFlagKind Kind = ClientFlagKind::Unknown;
 		const uintptr_t Storage = FindClientFlagStorage(Binding.Name, Kind);
 		int ClientValue = 0;
-		if (Kind != ClientFlagKind::Integer || !SafeReadFlag(Storage, &ClientValue, sizeof(ClientValue)))		{			++Missing;
-			LOGF("Environment", "Luau flag %s: client value unavailable, keeping local=%d",				Binding.Name, Binding.Local->value);
+		if (Kind != ClientFlagKind::Integer || !SafeReadFlag(Storage, &ClientValue, sizeof(ClientValue)))
+		{
+			++Missing;
 			continue;
-		}		++Matched;
-		if (Binding.Local->value != ClientValue)		{			++Changed;
-			LOGF("Environment", "Luau flag %s: local=%d -> client=%d",				Binding.Name, Binding.Local->value, ClientValue);
+		}
+		++Matched;
+		if (Binding.Local->value != ClientValue)
+		{
+			++Changed;
 			Binding.Local->value = ClientValue;
-		}	}	LOGF("Environment", "Luau flags: %d matched, %d changed, %d unavailable",		Matched, Changed, Missing);
-}struct InstanceFastPathInfo{
+		}
+	}
+	LOGF("Environment", "Luau flags: %d matched, %d changed, %d unavailable", Matched, Changed, Missing);
+}
+
+struct InstanceFastPathInfo{
 int Tag = -1;
     void* Index = nullptr;
     void* NewIndex = nullptr;
@@ -309,7 +364,8 @@ int Tag = -1;
     unsigned long FaultCode = 0;
 }
 ;
-// POD-only helper: MSVC forbids C++ unwinding in a function that uses __try.static void ClearInstanceFastPathsImpl(lua_State* L, InstanceFastPathInfo* Info){
+// POD-only helper: MSVC forbids C++ unwinding in a function that uses __try.
+static void ClearInstanceFastPathsImpl(lua_State* L, InstanceFastPathInfo* Info){
 lua_getglobal(L, "game");
     Info->Tag = lua_userdatatag(L, -1);
     lua_pop(L, 1);
@@ -342,7 +398,8 @@ static void ClearInstanceFastPaths(lua_State* L){
 // G��G�� Volt-compatible snake_case aliases G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��
 // Other executors expose every API twice (writefile and write_file, mouse1click
 // and mouse1_click). Scripts written against those names simply fail here, so
-// each existing global is mirrored under its snake_case spelling.static void RegisterSnakeCaseAliases(lua_State* L){
+// each existing global is mirrored under its snake_case spelling.
+static void RegisterSnakeCaseAliases(lua_State* L){
 static const char* kAliases[][2] = {
         {
  "append_file", "appendfile" }
@@ -611,8 +668,8 @@ static const char* kAliases[][2] = {
 // The sandbox proxy created by luaL_sandboxthread only reaches the client's
 // globals through its __index metatable. Copying the keys over makes the
 // executor environment independent of that chain (and survives hashing 
-/// atom differences between our VM build and the client's).int
-EnvironmentAPI::ImportClientGlobals(lua_State* L, LuaTable* Source){
+/// atom differences between our VM build and the client's).
+int EnvironmentAPI::ImportClientGlobals(lua_State* L, LuaTable* Source){
 if (!L || !Source || L->gt == Source)        return 0;
     luaC_threadbarrier(L);
     lua_checkstack(L, 4);
@@ -658,6 +715,7 @@ LOGF("Environment", "Imported %d client global(s) into executor proxy (skipped %
     return Imported;
 }
 void EnvironmentAPI::initalizeEnvironment(lua_State* L){
+    SyncClientLuauFlags();
     LOGF("Environment", "initalizeEnvironment stage=%d (fastpaths=%d hooks=%d)",        Shared::InitStage, Shared::InitStage >= 5 ? 1 : 0, Shared::InitStage >= 6 ? 1 : 0);
     if (Shared::InitStage >= 5)        ClearInstanceFastPaths(L);
     Closures::ResetLibraryState();
@@ -704,13 +762,183 @@ void EnvironmentAPI::initalizeEnvironment(lua_State* L){
     lua_setglobal(L, ("__vynx_set_shared"));
     
 // Signal library (Lua bootstrap)
-std::string signal = R"LUA(local Signal = {}__vynx_set_shared("Signal", Signal)Signal.__index = Signalfunction Signal.new()    local self = setmetatable({}, Signal)    self._connections = {}    return selfendfunction Signal:Connect(callback)    local conn = {        _callback = callback,        _signal = self,        _connected = true,    }    conn.Disconnect = function(c)        c._connected = false        for i, v in ipairs(self._connections) do            if v == c then                table.remove(self._connections, i)                break            end        end    end    table.insert(self._connections, conn)    return connendfunction Signal:Once(callback)    -- task.spawn runs synchronously, so the callback can fire before    -- Connect() has returned and assigned `conn`. Disconnect through the    -- signal instead of capturing a possibly-nil upvalue.    local conn    conn = self:Connect(function(...)        local current = conn        if current then            current:Disconnect()        end        callback(...)    end)    return connendfunction Signal:Fire(...)    -- copy first: callbacks may connect/disconnect while iterating    local snapshot = table.clone(self._connections)    for _, conn in ipairs(snapshot) do        if conn._connected then            task.spawn(conn._callback, ...)        end    endendfunction Signal:Wait()    -- Subscribe immediately, then park through task.wait so the fire can be    -- delivered by the scheduler. Firing from another thread resumes here    -- because task.wait yields through the scheduler's own yield/resume.    local pack = nil    local conn = self:Connect(function(...)        pack = table.pack(...)    end)    repeat task.wait() until pack ~= nil    conn:Disconnect()    return table.unpack(pack, 1, pack.n)end)LUA";
-                           std::string websocketScript = R"LUA(do    local WebSocket = {}    function WebSocket.connect(url)        local id, openErr = __ws_open(url)        if type(id) ~= "number" then            error(tostring(openErr or "WebSocket.connect failed"), 2)        end        local function makeEvent()            local ok, inst = pcall(function()                return Instance.new("BindableEvent")            end)            if ok and inst and inst.Event then                return {                    Event = inst.Event,                    Fire = function(self, ...)                        inst:Fire(...)                    end                }            end            local sig = Signal.new()            return {                Event = sig,                Fire = function(self, ...)                    sig:Fire(...)                end            }        end        local messages = makeEvent()        local closed = makeEvent()        local socket = {}        socket.OnMessage = messages.Event        socket.OnClose = closed.Event        function socket.Send(self, message)            if self ~= socket then                message = self            end            if type(message) == "string" then                __ws_send(id, message)            else                __ws_send(id, tostring(message))            end        end        function socket.Close(self)            __ws_close(id)        end        socket.send = socket.Send        socket.close = socket.Close        task.spawn(function()            while true do                local inbox, done = __ws_poll(id)                if inbox then                    for index = 1, #inbox do                        messages:Fire(inbox[index])                    end                end                if done then                    closed:Fire()                    break                end                task.wait(0.03)            end        end)        return socket    end    WebSocket.Connect = WebSocket.connect    WebSocket.New = WebSocket.connect    WebSocket.new = WebSocket.connect    local genv = getgenv and getgenv() or _G    genv.WebSocket = WebSocket    genv.websocket = WebSocket    if type(genv.syn) == "table" then        genv.syn.websocket = WebSocket    else        genv.syn = { websocket = WebSocket }    end    _G.WebSocket = WebSocket    _G.websocket = WebSocket    shared.WebSocket = WebSocket    shared.websocket = WebSocketend)LUA";
+std::string signal = R"LUA(local Signal = {}
+Signal.__index = Signal
+
+function Signal.new()
+    local self = setmetatable({}, Signal)
+    self._connections = {}
+    return self
+end
+
+function Signal:Connect(callback)
+    local conn = {
+        _callback = callback,
+        _signal = self,
+        _connected = true,
+    }
+    conn.Disconnect = function(c)
+        c._connected = false
+        for i, v in ipairs(self._connections) do
+            if v == c then
+                table.remove(self._connections, i)
+                break
+            end
+        end
+    end
+    table.insert(self._connections, conn)
+    return conn
+end
+
+function Signal:Once(callback)
+    -- task.spawn runs synchronously, so the callback can fire before
+    -- Connect() has returned and assigned `conn`. Disconnect through the
+    -- signal instead of capturing a possibly-nil upvalue.
+    local conn
+    conn = self:Connect(function(...)
+        local current = conn
+        if current then
+            current:Disconnect()
+        end
+        callback(...)
+    end)
+    return conn
+end
+
+function Signal:Fire(...)
+    -- copy first: callbacks may connect/disconnect while iterating
+    local snapshot = table.clone(self._connections)
+    for _, conn in ipairs(snapshot) do
+        if conn._connected then
+            task.spawn(conn._callback, ...)
+        end
+    end
+end
+
+function Signal:Wait()
+    -- Subscribe immediately, then park through task.wait so the fire can be
+    -- delivered by the scheduler. Firing from another thread resumes here
+    -- because task.wait yields through the scheduler's own yield/resume.
+    local pack = nil
+    local conn = self:Connect(function(...)
+        pack = table.pack(...)
+    end)
+
+    repeat task.wait() until pack ~= nil
+
+    conn:Disconnect()
+    return table.unpack(pack, 1, pack.n)
+end
+
+getgenv().Signal = Signal)LUA";
+                           std::string websocketScript = R"LUA(
+do
+    local WebSocket = {}
+
+    function WebSocket.connect(url)
+        local id, openErr = __ws_open(url)
+        if type(id) ~= "number" then
+            error(tostring(openErr or "WebSocket.connect failed"), 2)
+        end
+
+        local function makeEvent()
+            local ok, inst = pcall(function()
+                return Instance.new("BindableEvent")
+            end)
+            if ok and inst and inst.Event then
+                return {
+                    Event = inst.Event,
+                    Fire = function(self, ...)
+                        inst:Fire(...)
+                    end
+                }
+            end
+            local sig = Signal.new()
+            return {
+                Event = sig,
+                Fire = function(self, ...)
+                    sig:Fire(...)
+                end
+            }
+        end
+
+        local messages = makeEvent()
+        local closed = makeEvent()
+
+        local socket = {}
+        socket.OnMessage = messages.Event
+        socket.OnClose = closed.Event
+
+        function socket.Send(self, message)
+            if self ~= socket then
+                message = self
+            end
+            if type(message) == "string" then
+                __ws_send(id, message)
+            else
+                __ws_send(id, tostring(message))
+            end
+        end
+
+        function socket.Close(self)
+            __ws_close(id)
+        end
+
+        socket.send = socket.Send
+        socket.close = socket.Close
+
+        task.spawn(function()
+            while true do
+                local inbox, done = __ws_poll(id)
+
+                if inbox then
+                    for index = 1, #inbox do
+                        messages:Fire(inbox[index])
+                    end
+                end
+
+                if done then
+                    closed:Fire()
+                    break
+                end
+
+                task.wait(0.03)
+            end
+        end)
+
+        return socket
+    end
+
+    WebSocket.Connect = WebSocket.connect
+    WebSocket.New = WebSocket.connect
+    WebSocket.new = WebSocket.connect
+
+    local genv = getgenv and getgenv() or _G
+    genv.WebSocket = WebSocket
+    genv.websocket = WebSocket
+
+    if type(genv.syn) == "table" then
+        genv.syn.websocket = WebSocket
+    else
+        genv.syn = { websocket = WebSocket }
+    end
+
+    _G.WebSocket = WebSocket
+    _G.websocket = WebSocket
+    shared.WebSocket = WebSocket
+    shared.websocket = WebSocket
+end
+)LUA";
      
 // Injected last so it runs after the libraries above exist: prints a
 // one-line banner whenever the module (re)initialises on a place, so the
 // console shows the executor is alive without needing to run a script.
-std::string bannerScript = R"LUA(pcall(task.defer, function()    local out = (typeof(print) == "function") and print or warn    pcall(out, "Module are working")end))LUA";
+std::string bannerScript = R"LUA(
+pcall(function()
+    local out = (typeof(print) == "function") and print or warn
+    pcall(out, "Module are working")
+end)
+)LUA";
     
 // setstackhidden cannot be enforced by patching the VM here: the script
 // state is Roblox's own Luau, so our fork's frame filter is never
@@ -718,8 +946,58 @@ std::string bannerScript = R"LUA(pcall(task.defer, function()    local out = (ty
 // decide visibility from a Lua-side set instead. Installed eagerly (not on
 // first setstackhidden) so a reference captured before hiding - which is
 // exactly what a probe does - is still the wrapper.
-std::string hiddenFramesScript = R"LUA(pcall(function()    local raw_info, raw_tb = debug.info, debug.traceback    local ishidden = isstackhidden    -- Identity check only: isstackhidden takes a *function*, so it is immune    -- to the frame shifts that make level-based queries unreliable from    -- inside a wrapper.    local function hid(fn)        if fn == nil then return false end        local ok, v = pcall(ishidden, fn)        return ok and v == true    end    -- debug.info stays untouched on purpose: the executor itself (and several    -- detection tests) resolves a function by calling debug.info(1, "f") from a    -- compiled chunk, and a wrapper answers with the wrapper instead, which    -- broke hookfunction and getrawmetatable. Only the traceback is rewritten.    local info = raw_info    local function traceback(msg, level)        local any = false        for a = 1, 250 do            local fn = raw_info(a, "f")            if fn == nil then break end            if hid(fn) then any = true break end        end        if not any then return raw_tb(msg, level) end        local out = typeof(msg) == "string" and (msg .. "\n") or ""        for a = 1, 250 do            local fn = raw_info(a, "f")            if fn == nil then break end            if not hid(fn) then                local pos = raw_info(a, "sl")                if pos and pos ~= "" then out = out .. pos .. "\n" end            end        end        return out    end    -- debug is read-only in the game env;
- flip it just long enough to swap    -- the entries. setreadonly returns nothing, so always restore to true.    pcall(function() setreadonly(debug, false) end)    debug.info = info    debug.traceback = traceback    pcall(function() setreadonly(debug, true) end)    -- 'error' is intentionally left alone: it would have to walk the whole    -- stack for every raise, and skipping the source position is not worth    -- that cost on the hot path.end))LUA";
+std::string hiddenFramesScript = R"LUA(
+pcall(function()
+    local raw_info, raw_tb = debug.info, debug.traceback
+    local ishidden = isstackhidden
+
+    -- Identity check only: isstackhidden takes a *function*, so it is immune
+    -- to the frame shifts that make level-based queries unreliable from
+    -- inside a wrapper.
+    local function hid(fn)
+        if fn == nil then return false end
+        local ok, v = pcall(ishidden, fn)
+        return ok and v == true
+    end
+
+    -- debug.info stays untouched on purpose: the executor itself (and several
+    -- detection tests) resolves a function by calling debug.info(1, "f") from a
+    -- compiled chunk, and a wrapper answers with the wrapper instead, which
+    -- broke hookfunction and getrawmetatable. Only the traceback is rewritten.
+    local info = raw_info
+
+    local function traceback(msg, level)
+        local any = false
+        for a = 1, 250 do
+            local fn = raw_info(a, "f")
+            if fn == nil then break end
+            if hid(fn) then any = true break end
+        end
+        if not any then return raw_tb(msg, level) end
+        local out = typeof(msg) == "string" and (msg .. "\n") or ""
+        for a = 1, 250 do
+            local fn = raw_info(a, "f")
+            if fn == nil then break end
+            if not hid(fn) then
+                local pos = raw_info(a, "sl")
+                if pos and pos ~= "" then out = out .. pos .. "\n" end
+            end
+        end
+        return out
+    end
+
+    -- debug is read-only in the game env; flip it just long enough to swap
+    -- the entries. setreadonly returns nothing, so always restore to true.
+    pcall(function() setreadonly(debug, false) end)
+    debug.info = info
+    debug.traceback = traceback
+    pcall(function() setreadonly(debug, true) end)
+
+    -- 'error' is intentionally left alone: it would have to walk the whole
+    -- stack for every raise, and skipping the source position is not worth
+    -- that cost on the hot path.
+end)
+)LUA";
     
 // Input through Roblox's own VirtualInputManager. Raw SendInput can only
 // reach a foreground window, and Windows refuses to let a background
@@ -728,14 +1006,294 @@ std::string hiddenFramesScript = R"LUA(pcall(function()    local raw_info, raw_t
 // Manager feeds the client's input pipeline directly: IsMouseButtonPressed
 // turns true, InputBegan fires and GetMouseLocation reports the exact
 // position, all while the client sits behind another window.
-std::string inputScript = R"LUA(pcall(task.defer, function()    -- Overrides must land in the shared global table: getgenv() is the calling    -- thread's own globals, so writing there left every executor script calling    -- the original OS-level input functions instead of these VIM ones.    local genv = _G    if genv.__rxs_input_vim then        return    end    -- GetService would parent VirtualInputManager to DataModel, which is    -- exactly what the identity-2 FindService probe looks for. Instance.new    -- yields an unparented manager whose Send* methods still feed the client's    -- input pipeline, so game scripts cannot see any executor-created service.    local vim    pcall(function()        vim = Instance.new("VirtualInputManager")    end)    if typeof(vim) ~= "Instance" then        return    end    genv.__rxs_input_vim = true    local uis = game:GetService("UserInputService")    -- A held button leaks into the next test: debUNC refuses to run any input    -- test while IsMouseButtonPressed is true, so every click releases inside    -- the same call and the watchdog clears anything left behind.    local buttonTypes = {        Enum.UserInputType.MouseButton1,        Enum.UserInputType.MouseButton2,        Enum.UserInputType.MouseButton3,    }    local orig = {}    for _, name in ipairs({        "mousemoveabs", "mousemoverel", "mousescroll",        "mouse1click", "mouse1press", "mouse1release",        "mouse2click", "mouse2press", "mouse2release",        "keypress", "keyrelease", "keyclick",    }) do        orig[name] = genv[name]    end    local function cursor()        local p = uis:GetMouseLocation()        local x, y = math.floor(p.X + 0.5), math.floor(p.Y + 0.5)        if x < 0 or y < 0 then            local vp = workspace.CurrentCamera.ViewportSize            x, y = math.floor(vp.X / 2), math.floor(vp.Y / 2)        end        return x, y    end    -- Feeding the client's own input pipeline can flip the camera into a locked    -- mouse mode, and debUNC refuses to test any input while MouseBehavior is    -- not Default, so every injected action hands the mouse straight back.    local function unlock()        if uis.MouseBehavior ~= Enum.MouseBehavior.Default then            pcall(function()                uis.MouseBehavior = Enum.MouseBehavior.Default            end)        end    end    -- Games lock the camera the moment the cursor sits in the viewport, and a    -- locked mouse makes every executor input test refuse to run. Only a lock    -- that survives without any input at all is treated as stale: while the    -- player is actually moving the mouse nothing is touched, so a real    -- first-person camera keeps working.    local function move(x, y)        if not pcall(vim.SendMouseMoveEvent, vim, x, y, game) then            pcall(vim.SendMouseMove, vim, x, y)        end        unlock()    end    local function button(index, down)        local x, y = cursor()        pcall(vim.SendMouseButtonEvent, vim, x, y, index, down, game, 1)        unlock()    end    -- KeyCode values in this environment do not follow the Windows virtual-key    -- numbers Roblox uses (E is 101 here, 69 there), so scripts that pass a raw    -- VK code - and every executor does - matched nothing. Try the value table    -- first (what Enum.KeyCode.X.Value gives here) and fall back to a real VK    -- name map.    local vkNames = {        [0x08] = "Backspace", [0x09] = "Tab", [0x0D] = "Return", [0x10] = "LeftShift",        [0x11] = "LeftControl", [0x12] = "LeftAlt", [0x13] = "Pause", [0x14] = "CapsLock",        [0x1B] = "Escape", [0x20] = "Space", [0x21] = "PageUp", [0x22] = "PageDown",        [0x23] = "End", [0x24] = "Home", [0x25] = "Left", [0x26] = "Up",        [0x27] = "Right", [0x28] = "Down", [0x2C] = "Print", [0x2D] = "Insert",        [0x2E] = "Delete", [0x5B] = "LeftSuper", [0x5C] = "RightSuper", [0x5D] = "Menu",        [0x90] = "NumLock", [0x91] = "ScrollLock", [0xA0] = "LeftShift", [0xA1] = "RightShift",        [0xA2] = "LeftControl", [0xA3] = "RightControl", [0xA4] = "LeftAlt", [0xA5] = "RightAlt",    }    for i = 0, 9 do        vkNames[0x30 + i] = ({ "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" })[i + 1]    end    for i = 0, 25 do        vkNames[0x41 + i] = string.char(65 + i)    end    for i = 0, 23 do        vkNames[0x70 + i] = "F" .. (i + 1)   -- F1..F24 (F13 = 0x7C, used by tests)    end    local function keyEnum(code)        if typeof(code) == "EnumItem" then            return code        end        if typeof(code) == "string" then            local ok, item = pcall(function()                return Enum.KeyCode[code]            end)            if ok and typeof(item) == "EnumItem" then                return item            end            return nil        end        -- The Windows virtual-key map has to win over the value scan: this        -- environment numbers KeyCode items differently (Pipe happens to be        -- 0x7C = VK_F13), so scanning values first turned every F13 keystroke        -- into a Pipe press and the input tests rejected it as foreign input.        local name = vkNames[code]        if name then            local ok, item = pcall(function()                return Enum.KeyCode[name]            end)            if ok and typeof(item) == "EnumItem" then                return item            end        end        for _, item in ipairs(Enum.KeyCode:GetEnumItems()) do            if item.Value == code then                return item            end        end    end    local function keyEvent(code, down)        local enum = keyEnum(code)        if not enum then            return false        end        local ok = pcall(vim.SendKeyEvent, vim, down, enum, false, game)        unlock()        return ok    end    genv.mousemoveabs = function(x, y)        move(math.floor(x + 0.5), math.floor(y + 0.5))    end    -- kept for diagnostics: the raw OS wheel path (SendInput + window message)    genv.__mousescroll_os = orig.mousescroll    -- Mouse buttons were still going through the raw OS path, which needs the    -- game to own the foreground and produced no InputBegan at all when it did    -- not. The VirtualInputManager route works unfocused and, with    -- gameProcessedEvent cleared, also updates IsMouseButtonPressed.    -- VirtualInputManager numbers the buttons from zero: 0 is the left button,    -- 1 the right and 2 the middle. Passing the usual 1/2/3 made mouse1press fire    -- a MouseButton2 event, which every detection harness flags as foreign input    -- and then skips the test with "the mouse was being used".    local function pressButton(index, down)        local x, y = cursor()        local ok = pcall(vim.SendMouseButtonEvent, vim, x, y, index - 1, down, game, 0)        if not ok then            ok = pcall(vim.SendMouseButtonEvent, vim, x, y, index - 1, down, game, 1)        end        unlock()        return ok    end    genv.mouse1press = function() pressButton(1, true) end    genv.mouse1release = function() pressButton(1, false) end    genv.mouse1click = function()        pressButton(1, true)        pressButton(1, false)    end    genv.mouse2press = function() pressButton(2, true) end    genv.mouse2release = function() pressButton(2, false) end    genv.mouse2click = function()        pressButton(2, true)        pressButton(2, false)    end    genv.mouse3press = function() pressButton(3, true) end    genv.mouse3release = function() pressButton(3, false) end    genv.mouse3click = function()        pressButton(3, true)        pressButton(3, false)    end    -- Scripts commonly reach for services as bare globals (UserInputService,    -- Players, RunService...). Without them the first `UserInputService.InputBegan`    -- line dies with "attempt to index nil", which is exactly what hubs report.    for _, serviceName in ipairs({        "Players", "UserInputService", "RunService", "TweenService", "HttpService",        "Lighting", "ReplicatedStorage", "ReplicatedFirst", "StarterGui", "StarterPack",        "SoundService", "ContentProvider", "ContextActionService", "GuiService",        "TextService", "TeleportService", "CollectionService", "PathfindingService",        "Teams", "Chat", "MarketplaceService", "LocalizationService",        "HapticService", "VRService", "Stats", "GroupService", "BadgeService",    }) do        if genv[serviceName] == nil then            local ok, service = pcall(function()                return game:GetService(serviceName)            end)            if ok and service ~= nil then                genv[serviceName] = service            end        end    end    genv.mousemoverel = function(dx, dy)        local x, y = cursor()        move(x + math.floor(dx + 0.5), y + math.floor(dy + 0.5))    end    genv.mousescroll = function(delta)        -- SendMouseWheelEvent's third argument is isForwardScroll: bool, not a        -- numeric delta. Passing 120 and -120 made both truthy, so -120 arrived        -- as an up scroll, zoomed the camera into first person and got every        -- later input test skipped. Map the sign explicitly;
- VIM delivers while        -- Roblox is unfocused, unlike a real Win32 wheel.        local x, y = cursor()        if pcall(vim.SendMouseWheelEvent, vim, x, y, delta > 0, game) then            unlock()            return        end        -- Last resorts only: a real wheel preserves the magnitude but needs        -- the foreground, which a background client cannot reliably take.        if __wheel_os_cycle and __wheel_os_cycle(delta) then            unlock()            return        end        if orig.mousescroll then            pcall(orig.mousescroll, delta)        end        unlock()    end    genv.keypress = function(code)        if not keyEvent(code, true) then            return orig.keypress(code)        end    end    genv.keyrelease = function(code)        if not keyEvent(code, false) then            return orig.keyrelease(code)        end    end    genv.keyclick = function(code)        if not keyEvent(code, true) then            return orig.keyclick(code)        end        task.wait()        keyEvent(code, false)    endend))LUA";
+std::string inputScript = R"LUA(
+pcall(task.defer, function()
+    local genv = getgenv()
+    if genv.__rxs_input_vim then
+        return
+    end
+
+    local vim
+    pcall(function()
+        vim = game:GetService("VirtualInputManager")
+    end)
+    if typeof(vim) ~= "Instance" then
+        return
+    end
+    genv.__rxs_input_vim = true
+
+    local uis = game:GetService("UserInputService")
+
+    -- A held button leaks into the next test: debUNC refuses to run any input
+    -- test while IsMouseButtonPressed is true, so every click releases inside
+    -- the same call and the watchdog clears anything left behind.
+    local buttonTypes = {
+        Enum.UserInputType.MouseButton1,
+        Enum.UserInputType.MouseButton2,
+        Enum.UserInputType.MouseButton3,
+    }
+
+    local orig = {}
+    for _, name in ipairs({
+        "mousemoveabs", "mousemoverel", "mousescroll",
+        "mouse1click", "mouse1press", "mouse1release",
+        "mouse2click", "mouse2press", "mouse2release",
+        "keypress", "keyrelease", "keyclick",
+    }) do
+        orig[name] = genv[name]
+    end
+
+    local function cursor()
+        local p = uis:GetMouseLocation()
+        local x, y = math.floor(p.X + 0.5), math.floor(p.Y + 0.5)
+        if x < 0 or y < 0 then
+            local vp = workspace.CurrentCamera.ViewportSize
+            x, y = math.floor(vp.X / 2), math.floor(vp.Y / 2)
+        end
+        return x, y
+    end
+
+    -- Feeding the client's own input pipeline can flip the camera into a locked
+    -- mouse mode, and debUNC refuses to test any input while MouseBehavior is
+    -- not Default, so every injected action hands the mouse straight back.
+    local function unlock()
+        if uis.MouseBehavior ~= Enum.MouseBehavior.Default then
+            pcall(function()
+                uis.MouseBehavior = Enum.MouseBehavior.Default
+            end)
+        end
+    end
+
+    -- Games lock the camera the moment the cursor sits in the viewport, and a
+    -- locked mouse makes every executor input test refuse to run. Only a lock
+    -- that survives without any input at all is treated as stale: while the
+    -- player is actually moving the mouse nothing is touched, so a real
+    -- first-person camera keeps working.
+    local function move(x, y)
+        if not pcall(vim.SendMouseMoveEvent, vim, x, y, game) then
+            pcall(vim.SendMouseMove, vim, x, y)
+        end
+        unlock()
+    end
+
+    local function button(index, down)
+        local x, y = cursor()
+        pcall(vim.SendMouseButtonEvent, vim, x, y, index, down, game, 1)
+        unlock()
+    end
+
+    -- KeyCode values in this environment do not follow the Windows virtual-key
+    -- numbers Roblox uses (E is 101 here, 69 there), so scripts that pass a raw
+    -- VK code - and every executor does - matched nothing. Try the value table
+    -- first (what Enum.KeyCode.X.Value gives here) and fall back to a real VK
+    -- name map.
+    local vkNames = {
+        [0x08] = "Backspace", [0x09] = "Tab", [0x0D] = "Return", [0x10] = "LeftShift",
+        [0x11] = "LeftControl", [0x12] = "LeftAlt", [0x13] = "Pause", [0x14] = "CapsLock",
+        [0x1B] = "Escape", [0x20] = "Space", [0x21] = "PageUp", [0x22] = "PageDown",
+        [0x23] = "End", [0x24] = "Home", [0x25] = "Left", [0x26] = "Up",
+        [0x27] = "Right", [0x28] = "Down", [0x2C] = "Print", [0x2D] = "Insert",
+        [0x2E] = "Delete", [0x5B] = "LeftSuper", [0x5C] = "RightSuper", [0x5D] = "Menu",
+        [0x90] = "NumLock", [0x91] = "ScrollLock", [0xA0] = "LeftShift", [0xA1] = "RightShift",
+        [0xA2] = "LeftControl", [0xA3] = "RightControl", [0xA4] = "LeftAlt", [0xA5] = "RightAlt",
+    }
+    for i = 0, 9 do
+        vkNames[0x30 + i] = ({ "Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" })[i + 1]
+    end
+    for i = 0, 25 do
+        vkNames[0x41 + i] = string.char(65 + i)
+    end
+    for i = 0, 23 do
+        vkNames[0x70 + i] = "F" .. (i + 1)   -- F1..F24 (F13 = 0x7C, used by tests)
+    end
+
+    local function keyEnum(code)
+        if typeof(code) == "EnumItem" then
+            return code
+        end
+        if typeof(code) == "string" then
+            local ok, item = pcall(function()
+                return Enum.KeyCode[code]
+            end)
+            if ok and typeof(item) == "EnumItem" then
+                return item
+            end
+            return nil
+        end
+
+        -- The Windows virtual-key map has to win over the value scan: this
+        -- environment numbers KeyCode items differently (Pipe happens to be
+        -- 0x7C = VK_F13), so scanning values first turned every F13 keystroke
+        -- into a Pipe press and the input tests rejected it as foreign input.
+        local name = vkNames[code]
+        if name then
+            local ok, item = pcall(function()
+                return Enum.KeyCode[name]
+            end)
+            if ok and typeof(item) == "EnumItem" then
+                return item
+            end
+        end
+
+        for _, item in ipairs(Enum.KeyCode:GetEnumItems()) do
+            if item.Value == code then
+                return item
+            end
+        end
+    end
+
+    local function keyEvent(code, down)
+        local enum = keyEnum(code)
+        if not enum then
+            return false
+        end
+        local ok = pcall(vim.SendKeyEvent, vim, down, enum, false, game)
+        unlock()
+        return ok
+    end
+
+    local releaseStale = function() end
+
+    genv.mousemoveabs = function(x, y)
+        releaseStale()
+        move(math.floor(x + 0.5), math.floor(y + 0.5))
+    end
+
+    -- kept for diagnostics: the raw OS wheel path (SendInput + window message)
+    genv.__mousescroll_os = orig.mousescroll
+
+    -- Mouse buttons were still going through the raw OS path, which needs the
+    -- game to own the foreground and produced no InputBegan at all when it did
+    -- not. The VirtualInputManager route works unfocused and, with
+    -- gameProcessedEvent cleared, also updates IsMouseButtonPressed.
+    -- VirtualInputManager numbers the buttons from zero: 0 is the left button,
+    -- 1 the right and 2 the middle. Passing the usual 1/2/3 made mouse1press fire
+    -- a MouseButton2 event, which every detection harness flags as foreign input
+    -- and then skips the test with "the mouse was being used".
+    local function pressButton(index, down)
+        local x, y = cursor()
+        local ok = pcall(vim.SendMouseButtonEvent, vim, x, y, index - 1, down, game, 0)
+        if not ok then
+            ok = pcall(vim.SendMouseButtonEvent, vim, x, y, index - 1, down, game, 1)
+        end
+        unlock()
+        return ok
+    end
+
+    genv.mouse1press = function() pressButton(1, true) end
+    genv.mouse1release = function() pressButton(1, false) end
+    genv.mouse1click = function()
+        pressButton(1, true)
+        pressButton(1, false)
+    end
+    genv.mouse2press = function() pressButton(2, true) end
+    genv.mouse2release = function() pressButton(2, false) end
+    genv.mouse2click = function()
+        pressButton(2, true)
+        pressButton(2, false)
+    end
+    genv.mouse3press = function() pressButton(3, true) end
+    genv.mouse3release = function() pressButton(3, false) end
+    genv.mouse3click = function()
+        pressButton(3, true)
+        pressButton(3, false)
+    end
+
+    -- Scripts commonly reach for services as bare globals (UserInputService,
+    -- Players, RunService...). Without them the first `UserInputService.InputBegan`
+    -- line dies with "attempt to index nil", which is exactly what hubs report.
+    for _, serviceName in ipairs({
+        "Players", "UserInputService", "RunService", "TweenService", "HttpService",
+        "Lighting", "ReplicatedStorage", "ReplicatedFirst", "StarterGui", "StarterPack",
+        "SoundService", "ContentProvider", "ContextActionService", "GuiService",
+        "TextService", "TeleportService", "CollectionService", "PathfindingService",
+        "Teams", "Chat", "MarketplaceService", "LocalizationService", "VirtualUser",
+        "HapticService", "VRService", "Stats", "GroupService", "BadgeService",
+    }) do
+        if genv[serviceName] == nil then
+            local ok, service = pcall(function()
+                return game:GetService(serviceName)
+            end)
+            if ok and service ~= nil then
+                genv[serviceName] = service
+            end
+        end
+    end
+
+    genv.mousemoverel = function(dx, dy)
+        local x, y = cursor()
+        move(x + math.floor(dx + 0.5), y + math.floor(dy + 0.5))
+    end
+
+    genv.mousescroll = function(delta)
+        -- A wheel event only reaches UserInputService while the window owns the
+        -- foreground, and VirtualInputManager clamps every notch to +1 so a
+        -- scroll down zoomed in exactly like a scroll up. Use the real Win32
+        -- wheel directly when the client is already in front, otherwise borrow
+        -- the foreground for a single frame through the native cycle helper and
+        -- give it straight back.
+        if __client_focused and __client_focused() then
+            return orig.mousescroll(delta)
+        end
+        if __wheel_os_cycle and __wheel_os_cycle(delta) then
+            return
+        end
+        -- Last resort: no foreground could be taken, so send the VirtualInputManager
+        -- event (magnitude is lost, but the direction at least reaches the game).
+        local x, y = cursor()
+        if not pcall(vim.SendMouseWheelEvent, vim, x, y, delta, game) then
+            return orig.mousescroll(delta)
+        end
+        unlock()
+    end
+
+    genv.keypress = function(code)
+        if not keyEvent(code, true) then
+            return orig.keypress(code)
+        end
+    end
+
+    genv.keyrelease = function(code)
+        if not keyEvent(code, false) then
+            return orig.keyrelease(code)
+        end
+    end
+
+    genv.keyclick = function(code)
+        if not keyEvent(code, true) then
+            return orig.keyclick(code)
+        end
+        task.wait()
+        keyEvent(code, false)
+    end
+end)
+)LUA";
     
 // getloadedmodules' GCO pass only sees modules with an executor closure.
 // Add the engine-loaded PlayerModule at call time. Do NOT keep a table of
 // every ModuleScript in _G: that roots thousands of instances from the old
 // DataModel across a teleport and turns the next teardown into a UAF crash.
-std::string loadedModulesScript = R"LUA(pcall(task.defer, function()    local original = _G.getloadedmodules    _G.getloadedmodules = function()        local result = original()        local seen = {}        for _, module in ipairs(result) do seen[module] = true end        local player = game:GetService("Players").LocalPlayer        local playerScripts = player and player:FindFirstChild("PlayerScripts")        local candidates = {            game:GetService("StarterPlayer"):FindFirstChild("PlayerModule", true),            playerScripts and playerScripts:FindFirstChild("PlayerModule", true),        }        for _, module in ipairs(candidates) do            if typeof(module) == "Instance" and module:IsA("ModuleScript") and not seen[module] then                seen[module] = true                result[#result + 1] = module            end        end        return result    endend))LUA";
+std::string loadedModulesScript = R"LUA(pcall(task.defer, function()
+    local original = _G.getloadedmodules
+    _G.getloadedmodules = function()
+        local result = original()
+        local seen = {}
+        for _, module in ipairs(result) do seen[module] = true end
+        local player = game:GetService("Players").LocalPlayer
+        local playerScripts = player and player:FindFirstChild("PlayerScripts")
+        local candidates = {
+            game:GetService("StarterPlayer"):FindFirstChild("PlayerModule", true),
+            playerScripts and player:FindFirstChild("PlayerScripts") and playerScripts:FindFirstChild("PlayerModule", true),
+        }
+        for _, module in ipairs(candidates) do
+            if typeof(module) == "Instance" and module:IsA("ModuleScript") and not seen[module] then
+                seen[module] = true
+                result[#result + 1] = module
+            end
+        end
+        return result
+    end
+end))LUA";
     RegisterSnakeCaseAliases(L);
     task_scheduler::RequestExecution(inputScript);
     task_scheduler::RequestExecution(loadedModulesScript);
