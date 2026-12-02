@@ -22,6 +22,17 @@ std::atomic<bool> g_inTrampoline{false};
 // Counter, not a flag: concurrent/nested trampoline calls must not clear
 // an outer call's game-thread state before checkcaller observes it.
 std::atomic<int> g_trampolineGameThread{0};
+std::unordered_map<lua_State *, std::pair<std::string, int>> g_activeFakeFrames;
+
+bool TryGetFakeFrame(lua_State *L, std::string &outName, int &outLine)
+{
+    auto it = g_activeFakeFrames.find(L);
+    if (it == g_activeFakeFrames.end())
+        return false;
+    outName = it->second.first;
+    outLine = it->second.second;
+    return true;
+}
 
 // +�GǥG�+�GǥG�+�GǥG� Pointer validity check
 // +�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�+�GǥG�
@@ -1015,6 +1026,11 @@ int tc(lua_State *L)
         lua_remove(L, 2);
     const int callArgs = lua_gettop(L) - 1;
     int status = LUA_ERRRUN;
+    lua_State *execThread = targetThread ? targetThread : L;
+    const bool hasFakeFrame = (fakeFuncRef != LUA_NOREF || fakeLine > 0);
+    if (hasFakeFrame)
+        g_activeFakeFrames[execThread] = {name, fakeLine};
+
     if (targetThread)
     {
 
@@ -1056,6 +1072,8 @@ int tc(lua_State *L)
     {
         status = lua_pcall(L, callArgs, LUA_MULTRET, 0);
     }
+    if (hasFakeFrame)
+        g_activeFakeFrames.erase(execThread);
     if (requestedGameThread)
         g_trampolineGameThread.fetch_sub(1, std::memory_order_acq_rel);
     g_inTrampoline.store(false, std::memory_order_release);
@@ -1130,5 +1148,6 @@ void ResetLibrary()
     g_fwd.clear();
     s_wm.clear();
     s_gc.drop();
+    g_activeFakeFrames.clear();
 }
 } // namespace Oth

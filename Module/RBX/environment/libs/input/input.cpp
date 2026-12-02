@@ -209,32 +209,42 @@ int Input::setclipboard(lua_State *L)
         return 0;
 
     size_t len = strlen(text);
-    if (len == 0)
-        return 0;
-
-    if (!OpenClipboard(nullptr))
+    bool opened = false;
+    for (int attempt = 0; attempt < 5; ++attempt)
+    {
+        if (OpenClipboard(nullptr))
+        {
+            opened = true;
+            break;
+        }
+        Sleep(2);
+    }
+    if (!opened)
     {
         return 0;
     }
 
     EmptyClipboard();
 
-    HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, len + 1);
-    if (hMem)
+    if (len > 0)
     {
-        char *pMem = (char *)GlobalLock(hMem);
-        if (pMem)
+        HGLOBAL hMem = GlobalAlloc(GMEM_MOVEABLE, len + 1);
+        if (hMem)
         {
-            for (size_t i = 0; i <= len; i++)
+            char *pMem = (char *)GlobalLock(hMem);
+            if (pMem)
             {
-                pMem[i] = text[i];
+                for (size_t i = 0; i <= len; i++)
+                {
+                    pMem[i] = text[i];
+                }
+                GlobalUnlock(hMem);
+                SetClipboardData(CF_TEXT, hMem);
             }
-            GlobalUnlock(hMem);
-            SetClipboardData(CF_TEXT, hMem);
-        }
-        else
-        {
-            GlobalFree(hMem);
+            else
+            {
+                GlobalFree(hMem);
+            }
         }
     }
 
@@ -344,41 +354,57 @@ int Input::keyrelease(lua_State *L)
     return 0;
 }
 
+static POINT CurrentClientCursor()
+{
+    POINT cursor{};
+    GetCursorPos(&cursor);
+    HWND hwnd = RobloxWindow();
+    if (hwnd)
+        ScreenToClient(hwnd, &cursor);
+    return cursor;
+}
+
 int Input::mouse1click(lua_State *L)
 {
-    PostMouse(WM_LBUTTONDOWN, MK_LBUTTON, 0, 0);
-    PostMouse(WM_LBUTTONUP, 0, 0, 0);
+    POINT p = CurrentClientCursor();
+    PostMouse(WM_LBUTTONDOWN, MK_LBUTTON, p.x, p.y);
+    PostMouse(WM_LBUTTONUP, 0, p.x, p.y);
     return 0;
 }
 
 int Input::mouse1press(lua_State *L)
 {
-    PostMouse(WM_LBUTTONDOWN, MK_LBUTTON, 0, 0);
+    POINT p = CurrentClientCursor();
+    PostMouse(WM_LBUTTONDOWN, MK_LBUTTON, p.x, p.y);
     return 0;
 }
 
 int Input::mouse1release(lua_State *L)
 {
-    PostMouse(WM_LBUTTONUP, 0, 0, 0);
+    POINT p = CurrentClientCursor();
+    PostMouse(WM_LBUTTONUP, 0, p.x, p.y);
     return 0;
 }
 
 int Input::mouse2click(lua_State *L)
 {
-    PostMouse(WM_RBUTTONDOWN, MK_RBUTTON, 0, 0);
-    PostMouse(WM_RBUTTONUP, 0, 0, 0);
+    POINT p = CurrentClientCursor();
+    PostMouse(WM_RBUTTONDOWN, MK_RBUTTON, p.x, p.y);
+    PostMouse(WM_RBUTTONUP, 0, p.x, p.y);
     return 0;
 }
 
 int Input::mouse2press(lua_State *L)
 {
-    PostMouse(WM_RBUTTONDOWN, MK_RBUTTON, 0, 0);
+    POINT p = CurrentClientCursor();
+    PostMouse(WM_RBUTTONDOWN, MK_RBUTTON, p.x, p.y);
     return 0;
 }
 
 int Input::mouse2release(lua_State *L)
 {
-    PostMouse(WM_RBUTTONUP, 0, 0, 0);
+    POINT p = CurrentClientCursor();
+    PostMouse(WM_RBUTTONUP, 0, p.x, p.y);
     return 0;
 }
 

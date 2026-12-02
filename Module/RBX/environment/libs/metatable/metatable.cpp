@@ -161,6 +161,15 @@ static LuaTable *metatable_of(lua_State *L, int index)
 // nested or yielding hooks.
 static int NamecallWrapperCall(lua_State *L)
 {
+    const int nargs = lua_gettop(L);
+    const char *tn = nargs >= 1 ? luaL_typename(L, 1) : nullptr;
+    if (nargs < 1 || !tn || std::strcmp(tn, ("Instance")) != 0)
+    {
+        Closure *orig = clvalue(index2addr(L, lua_upvalueindex(2)));
+        if (orig && orig->isC && orig->c.f)
+            return orig->c.f(L);
+    }
+
     Closure *current = curr_func(L);
     Closures::BeginNamecallFrame(L, current);
     lua_pushvalue(L, lua_upvalueindex(1));
@@ -210,7 +219,8 @@ inline int hookmetamethod(lua_State *L)
         else
         {
             lua_pushvalue(L, 3);
-            lua_pushcclosurek(L, NamecallWrapperCall, nullptr, 1, Closures::DispatchContinuation);
+            lua_pushvalue(L, old_method);
+            lua_pushcclosurek(L, NamecallWrapperCall, nullptr, 2, Closures::DispatchContinuation);
             lua_setfield(L, mt_idx, "__namecall");
         }
 

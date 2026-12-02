@@ -981,11 +981,12 @@ pcall(task.defer, function()
     end
 
     local vim
-    pcall(function()
-        vim = game:GetService("VirtualInputManager")
-    end)
-    if typeof(vim) ~= "Instance" then
-        return
+    local function getVim()
+        if vim then return vim end
+        pcall(function()
+            vim = game:GetService("VirtualInputManager")
+        end)
+        return vim
     end
     genv.__rxs_input_vim = true
 
@@ -1037,8 +1038,13 @@ pcall(task.defer, function()
     -- player is actually moving the mouse nothing is touched, so a real
     -- first-person camera keeps working.
     local function move(x, y)
-        if not pcall(vim.SendMouseMoveEvent, vim, x, y, game) then
-            pcall(vim.SendMouseMove, vim, x, y)
+        if __client_focused and __client_focused() and orig.mousemoveabs then
+            return orig.mousemoveabs(x, y)
+        end
+        local v = getVim()
+        if not v then return orig.mousemoveabs(x, y) end
+        if not pcall(v.SendMouseMoveEvent, v, x, y, game) then
+            pcall(v.SendMouseMove, v, x, y)
         end
         unlock()
     end
@@ -1110,11 +1116,17 @@ pcall(task.defer, function()
     end
 
     local function keyEvent(code, down)
+        if __client_focused and __client_focused() then
+            local fn = down and orig.keypress or orig.keyrelease
+            if fn then return fn(code) end
+        end
+        local v = getVim()
+        if not v then return false end
         local enum = keyEnum(code)
         if not enum then
             return false
         end
-        local ok = pcall(vim.SendKeyEvent, vim, down, enum, false, game)
+        local ok = pcall(v.SendKeyEvent, v, down, enum, false, game)
         unlock()
         return ok
     end
@@ -1138,10 +1150,21 @@ pcall(task.defer, function()
     -- a MouseButton2 event, which every detection harness flags as foreign input
     -- and then skips the test with "the mouse was being used".
     local function pressButton(index, down)
+        if __client_focused and __client_focused() then
+            local map = {
+                [1] = down and orig.mouse1press or orig.mouse1release,
+                [2] = down and orig.mouse2press or orig.mouse2release,
+            }
+            if map[index] then
+                return map[index]()
+            end
+        end
+        local v = getVim()
+        if not v then return false end
         local x, y = cursor()
-        local ok = pcall(vim.SendMouseButtonEvent, vim, x, y, index - 1, down, game, 0)
+        local ok = pcall(v.SendMouseButtonEvent, v, x, y, index - 1, down, game, 0)
         if not ok then
-            ok = pcall(vim.SendMouseButtonEvent, vim, x, y, index - 1, down, game, 1)
+            ok = pcall(v.SendMouseButtonEvent, v, x, y, index - 1, down, game, 1)
         end
         unlock()
         return ok
@@ -1174,7 +1197,7 @@ pcall(task.defer, function()
         "Lighting", "ReplicatedStorage", "ReplicatedFirst", "StarterGui", "StarterPack",
         "SoundService", "ContentProvider", "ContextActionService", "GuiService",
         "TextService", "TeleportService", "CollectionService", "PathfindingService",
-        "Teams", "Chat", "MarketplaceService", "LocalizationService", "VirtualUser",
+        "Teams", "Chat", "MarketplaceService", "LocalizationService",
         "HapticService", "VRService", "Stats", "GroupService", "BadgeService",
     }) do
         if genv[serviceName] == nil then
@@ -1207,8 +1230,9 @@ pcall(task.defer, function()
         end
         -- Last resort: no foreground could be taken, so send the VirtualInputManager
         -- event (magnitude is lost, but the direction at least reaches the game).
+        local v = getVim()
         local x, y = cursor()
-        if not pcall(vim.SendMouseWheelEvent, vim, x, y, delta, game) then
+        if not v or not pcall(v.SendMouseWheelEvent, v, x, y, delta, game) then
             return orig.mousescroll(delta)
         end
         unlock()

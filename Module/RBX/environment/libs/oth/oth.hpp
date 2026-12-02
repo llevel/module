@@ -24,4 +24,5 @@ void ResetLibrary();
 // Anti-detection: check if a closure is hooked by oth, and get its original c.f
 bool IsHookedClosure(Closure *c);
 lua_CFunction GetOriginalCF(Closure *c);
+bool TryGetFakeFrame(lua_State *L, std::string &outName, int &outLine);
 } // namespace Oth

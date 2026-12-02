@@ -299,7 +299,9 @@ int run_on_actor(lua_State *L)
 
     // Register comm channel functions on actor thread
     Environment->make_global(NL, "get_comm_channel", Actor::get_comm_channel, 0);
+    Environment->make_global(NL, "getcommchannel", Actor::get_comm_channel, 0);
     Environment->make_global(NL, "create_comm_channel", Actor::create_comm_channel, 0);
+    Environment->make_global(NL, "createcommchannel", Actor::create_comm_channel, 0);
 
     // Inject isparallel Lua wrapper (overrides C-level with coroutine-aware version)
     // The loaded code must run in Roblox's VM, which decodes client opcodes.

@@ -1378,14 +1378,8 @@ int getscripthash(lua_State *L)
 
     if (hasBytecode)
     {
-        // getscriptbytecode() normalises the leading bytecode-version byte
-        // before returning it. debUNC compares our hash against
-        // crypt.hash(getscriptbytecode(script), "sha384"), so hash the very
-        // same bytes getscriptbytecode returns.
-        const std::uint8_t targetVersion = GetTargetBytecodeVersion();
-        const std::uint8_t scriptVersion = static_cast<std::uint8_t>(bytecode[0]);
-        if (scriptVersion != targetVersion && scriptVersion != 0)
-            bytecode[0] = static_cast<char>(targetVersion);
+        if (static_cast<std::uint8_t>(bytecode[0]) > 6)
+            bytecode[0] = 6;
         rawData = std::move(bytecode);
     }
     else

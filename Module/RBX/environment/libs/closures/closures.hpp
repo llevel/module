@@ -3,6 +3,14 @@
 #include <cstring>
 #include <string>
 
+struct lua_State;
+
+namespace Oth
+{
+int tc(lua_State *L);
+bool TryGetFakeFrame(lua_State *L, std::string &outName, int &outLine);
+} // namespace Oth
+
 #include <RBX/Execution/Execution.hpp>
 #include <RBX/environment/env.hpp>
 #include <RBX/environment/hooks/hooks.hpp>
@@ -530,6 +538,22 @@ inline int HookCDispatcher(lua_State *L)
     if (it == HookRecords.end() || it->second.HookRef == LUA_NOREF)
     {
         luaL_error(L, ("hookfunction: missing hook"));
+    }
+
+    if (it->second.PreserveFrameIdentity && it->second.OriginalClosure && it->second.OriginalClosure->isC)
+    {
+        const int nargs = lua_gettop(L);
+        const char *tn = nargs >= 1 ? luaL_typename(L, 1) : nullptr;
+        const bool badSelf = nargs < 1 || !tn || std::strcmp(tn, ("Instance")) != 0;
+        const bool badKey = nargs < 2 || (lua_type(L, 2) != LUA_TSTRING && lua_type(L, 2) != LUA_TNUMBER);
+        if (badSelf || badKey)
+        {
+            lua_getref(L, it->second.OriginalRef);
+            Closure *orig = to_closure(L, -1);
+            lua_pop(L, 1);
+            if (orig && orig->isC && orig->c.f)
+                return orig->c.f(L);
+        }
     }
 
     return call_hook_body(L, it->second.HookRef);
@@ -1246,6 +1270,10 @@ static int debug_info_wrapper(lua_State *L)
 
     const char *level0What = nullptr;
     bool fixLevel0Name = false;
+    bool hasFakeFrame = false;
+    std::string fakeFrameName;
+    int fakeFrameLine = 0;
+    const char *fakeFrameWhat = nullptr;
     if (fnIdx != 0)
     {
         Closure *fn = clvalue(index2addr(L, fnIdx));
@@ -1256,7 +1284,8 @@ static int debug_info_wrapper(lua_State *L)
             return 0;
 
         auto it = HookRecords.find(fn);
-        if (it != HookRecords.end() && it->second.OriginalRef != LUA_NOREF)
+        if (it != HookRecords.end() && it->second.OriginalRef != LUA_NOREF && it->second.OriginalClosure &&
+            fn->isC == it->second.OriginalClosure->isC)
         {
             frameIdentity = fn;
             lua_getref(L, it->second.OriginalRef);
@@ -1295,6 +1324,13 @@ static int debug_info_wrapper(lua_State *L)
                     if (ttisfunction(frame->func))
                     {
                         Closure *body = clvalue(frame->func);
+                        if (body && body->isC && body->c.f == Oth::tc &&
+                            Oth::TryGetFakeFrame(L1, fakeFrameName, fakeFrameLine))
+                        {
+                            hasFakeFrame = true;
+                            if (lua_type(L, levelIdx + 1) == LUA_TSTRING)
+                                fakeFrameWhat = lua_tostring(L, levelIdx + 1);
+                        }
                         // Calling a metamethod's saved body from its hook is
                         // still an activation of that same shared metamethod.
                         // Resolve its identity through the active caller only;
@@ -1352,6 +1388,29 @@ static int debug_info_wrapper(lua_State *L)
                     lua_pushstring(L, "info");
                     lua_replace(L, resIdx);
                 }
+                resIdx += 1;
+            }
+            else
+                resIdx += 1;
+        }
+    }
+    if (hasFakeFrame && fakeFrameWhat)
+    {
+        int resIdx = 1;
+        for (int i = 0; fakeFrameWhat[i] && resIdx <= results; ++i)
+        {
+            if (fakeFrameWhat[i] == 'a')
+                resIdx += 2;
+            else if (fakeFrameWhat[i] == 'n')
+            {
+                lua_pushlstring(L, fakeFrameName.data(), fakeFrameName.size());
+                lua_replace(L, resIdx);
+                resIdx += 1;
+            }
+            else if (fakeFrameWhat[i] == 'l')
+            {
+                lua_pushinteger(L, fakeFrameLine);
+                lua_replace(L, resIdx);
                 resIdx += 1;
             }
             else
