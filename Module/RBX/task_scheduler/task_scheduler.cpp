@@ -278,7 +278,8 @@ static void RestoreJobVtableSafely()
     __try
     {
         if (Shared::LastWaitingHybridScriptsJob && Shared::OriginalHybridJobVtable &&
-            CheckMemory(Shared::LastWaitingHybridScriptsJob))
+            CheckMemory(Shared::LastWaitingHybridScriptsJob) &&
+            *reinterpret_cast<uintptr_t **>(Shared::LastWaitingHybridScriptsJob) == Shared::HybridJobVtable)
         {
             *reinterpret_cast<uintptr_t **>(Shared::LastWaitingHybridScriptsJob) = Shared::OriginalHybridJobVtable;
         }
@@ -321,7 +322,7 @@ void Reset()
         Shared::ExecutionRequests.clear();
     }
     Shared::ExecutorClosures.clear();
-    Raknet::ResetHook();
+    Raknet::ResetHook(false);
 
     ImGuiToast toast(ImGuiToastType_Info, 5000);
     toast.set_title("TPHandler");

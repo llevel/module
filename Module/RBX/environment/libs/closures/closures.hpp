@@ -119,6 +119,7 @@ inline std::unordered_set<Closure *> HardenedErrorFrames;
 inline void ResetLibraryState()
 {
     HookRecords.clear();
+    HookProtoRecords.clear();
     NewCClosureRefs.clear();
     WrappedClosures.clear();
     LuaHookDispatcherRef = LUA_NOREF;
