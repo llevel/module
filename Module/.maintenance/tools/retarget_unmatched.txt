@@ -1,0 +1,71 @@
+singlesurfaceappvft                                        0x7007380   
+islegalsendevent                                           0x468CBB0   
+tasktable                                                  0x8CDD140   
+tasksynchronize                                            0x4210B70   
+taskdesynchronize                                          0x42110D0   
+taskspawn                                                  0x42122E0   
+taskdelay                                                  0x42127E0   
+taskwait                                                   0x4212AD0   
+taskcancel                                                 0x4212DA0   
+connectiondisconnect                                       0x40F6670   
+memberkind.event                                           0x1         
+memberkind.function                                        0x2         
+callbackchain.captureobject                                0x10        
+callbackchain.capturecontext                               0x0         
+callbackchain.contextliveref                               0x10        
+callbackchain.bindervftable                                0x0         
+callbackchain.asynctrampoline                              0xB12C90    
+callbackchain.lambdavftable                                0x0         
+robloxthread.impersonator                                  0x42D1D50   
+flags.luastepintervalmsoverrideenabled                     0x8129250   ambiguous:robloxfflags.fflag.luastepintervalmsoverrideenabled,fflagoffsets.fflags.luastepintervalmsoverrideenabled
+luau.luat_eventnames                                       0x67DBD50   
+luau.luat_typenames                                        0x67DBCD0   
+get_capabilites                                            0x1C31460   
+signal.next                                                0x10        ambiguous:connection.next,next,offsets.lrunode.next
+signal.enabled                                             0x20        ambiguous:connection.enabled,enabled,offsets.bloomeffect.enabled,offsets.blureffect.enabled
+signal.listhead                                            0x8         ambiguous:modulestatemap.listhead,flags.reg.listhead
+signal.connectiondisconnectraw                             0x4968FD0   
+signal.connectionunlink                                    0x4969420   
+signal.connectionpushfront                                 0x49698D0   
+signal.connectionconnected                                 0x4969160   
+signal.signalslotwrapper.ptr                               0x10        
+signal.signalslot.connection                               0x8         
+datamodel.instancesubobject                                0x1F0       
+property.netassetrefownerrep                               0x8         
+property.netassetrefhandleversion                          0x18        
+property.sharedrepdeletethisvftslot                        0x8         
+property.securitylevelcapabilities                         0x3F        
+rbxtransport.raknetconn.vtable                             0x7293E58   
+rbxtransport.raknetconn.send                               0x4A27830   ambiguous:rbxtransport.send,send
+rbxtransport.disconnect                                    0x39CF7C0   
+rbxtransport.flush                                         0x39CFC50   
+robloxthread.getdatamodellockowner                         0xC8A0      
+scheduler.stepwaitinghybridscripts                         0x4207740   
+fakedatamodel.datamodeldeleterpointer                      0x8E16360   
+fakedatamodel.pointer                                      0x8E16368   ambiguous:pointer,offsets.bytecode.pointer,offsets.fakedatamodel.pointer,offsets.playerconfigurer.pointer
+signal.weakthreadrefvftable                                0x6EF1AC8   
+signal.weakobjectrefvftable                                0x6EE9288   
+signal.signaltype                                          0x8DEBA50   
+signal.connectiontype                                      0x8CED504   
+signal.getarguments                                        0x419C7D0   
+signal.raiseeventinvocation                                0x1C44010   
+signal.once                                                0x40F4F40   
+signal.asynccallbackvftable                                0x0         
+signal.synccallbackvftable                                 0x0         
+signal.callbackbindervftable                               0x0         
+sharedstring.create                                        0x49745C0   
+sharedstring.release                                       0x7B3A70    
+flags.luauciproto                                          0x0         
+flags.luaucallfeedback                                     0x0         
+flags.luaubackedgeheapcheck                                0x0         
+flags.luaufastpcall                                        0x81E60C0   
+flags.refactoringressflow                                  0x8189A90   
+instancebridge.userdataindex                               0x4111C30   
+instancebridge.userdatanewindex                            0x4112D80   
+instancebridge.index                                       0x410FD80   
+instancebridge.newindex                                    0x410F5E0   
+instancebridge.userdatanamecall                            0x4113430   
+instancebridge.registeruserdata                            0x2550850   
+instancebridge.userdatatag                                 0x8DEC450   
+clientoffsets.stringtablehashsaltflag                      0x82B93E0   
+clientoffsets.resizesaltedstringtable                      0x268FFA0   

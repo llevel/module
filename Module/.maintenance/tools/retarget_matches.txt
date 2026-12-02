@@ -1,0 +1,254 @@
+print                                                      0x1BF4F90   -> 0x1C98240   REB    exact
+rawscheduler                                               0x8DA5D98   -> 0x8F17A58   REB    exact
+opcodelookuptable                                          0x72C97B0   -> 0x740D660   REB    exact
+appdatainfostate                                           0x360       -> 0x380              exact
+appdatainfo                                                0x13B5770   -> 0x14496B0   REB    exact
+singlesurfaceapp                                           0x81B7680   -> 0x831C798   REB    exact
+luavmload                                                  0x4123AB0   -> 0x1EDC3F0   REB    exact
+firemouseclick                                             0x3B3CAC0   -> 0x4163DC0   REB    exact
+firerightmouseclick                                        0x3B3CC60   -> 0x4163F60   REB    exact
+firemousehoverenter                                        0x3B3E030   -> 0x4165330   REB    exact
+firemousehoverleave                                        0x3B3E1D0   -> 0x41654D0   REB    exact
+firetouchinterest                                          0x13EDE10   -> 0x14888D0   REB    exact
+fireproximityprompt                                        0x2FC3D70   -> 0x35D9900   REB    exact
+taskdefer                                                  0x4211E10   -> 0x2074380   REB    exact
+scriptcontextresume                                        0x41D21D0   -> 0x1FB64A0   REB    exact
+getscriptvmstate                                           0x412F350   -> 0x1EE7C00   REB    exact
+castargs                                                   0x408A130   -> 0x1E3EAD0   REB    exact
+instancebridge.push                                        0x41140D0   -> 0x1ECCD50   REB    exact
+robloxproperty.getproperty                                 0x1C2F7D0   -> 0x1CD5200   REB    exact
+robloxproperty.ktable                                      0x8483460   -> 0x85EBAB0   REB    exact
+robloxproperty.namemanagerptr                              0x84DD518   -> 0x866FFB8   REB    exact
+robloxproperty.internpropertyname                          0x296B310   -> 0x2F8CC40   REB    exact
+robloxproperty.lookuppropertyname                          0x296B720   -> 0x2F8D050   REB    exact
+robloxproperty.propertymapoffset                           0x1E8       -> 0x1E8              exact
+robloxproperty.nameid                                      0x20        -> 0x20               exact
+robloxproperty.maxnameid                                   0x4000      -> 0x4000             exact
+memberkind.property                                        0x0         -> 0x0                exact
+memberkind.callback                                        0x4         -> 0x4                exact
+membermap.capacity                                         0x1EC       -> 0x1EC              exact
+membermap.mask                                             0x200       -> 0x200              exact
+callbackdesc.isasync                                       0x80        -> 0x80               exact
+callbackdesc.instanceoffset                                0x88        -> 0x88               exact
+callbackchain.holderobject                                 0x0         -> 0x0                exact
+callbackchain.functionimpl                                 0x18        -> 0x18               exact
+callbackchain.lambdaliveref                                0x10        -> 0x10               exact
+callbackchain.liverefalive                                 0x10        -> 0x10               exact
+callbackchain.liverefthread                                0x28        -> 0x28               exact
+callbackchain.liverefvalueref                              0x34        -> 0x34               exact
+robloxthread.identityptr                                   0x84AED78   -> 0x861C4E8   REB    exact
+robloxthread.gettlspointer                                 0xC700      -> 0x8840      REB    exact
+robloxthread.identitystructidentity                        0x0         -> 0x0                exact
+robloxthread.identitystructcapabilities                    0x28        -> 0x28               exact
+robloxthread.identitystructcapabilityresolver              0x30        -> 0x30               exact
+flags.lockviolationinstancecrash                           0x813E980   -> 0x82B9960   REB    exact
+flags.lockviolationscriptcrash                             0x8128820   -> 0x826D7D0   REB    exact
+flags.taskschedulertargetfps                               0x8104130   -> 0x8284268   REB    exact
+luau.luau_execute                                          0x258E0C0   -> 0x23AB400   REB    exact
+luau.luao_nilobject                                        0x67DBCA8   -> 0x6859078   REB    exact
+luau.luah_dummynode                                        0x67C4778   -> 0x6858F30   REB    exact
+luau.luac_step                                             0x2575E10   -> 0x2395AB0   REB    exact
+luau.gcstep                                                0x2575AF0   -> 0x2395850   REB    exact
+luau.freeobj                                               0x2574580   -> 0x2394280   REB    exact
+luau.luau_load                                             0x25781D0   -> 0x23990E0   REB    exact
+luad_throw                                                 0x2551BB0   -> 0x237AE80   REB    exact
+luaf_freeproto                                             0x2587E10   -> 0x2407230   REB    exact
+luaf_newproto                                              0x2586E60   -> 0x24063A0   REB    exact
+lual_argerrorl                                             0x255A830   -> 0x23835B0   REB    exact
+currfuncname                                               0x255A7B0   -> 0x2383530   REB    exact
+luag_runerrorl                                             0x2586610   -> 0x2397240   REB    exact
+luao_pushvfstring                                          0x2584460   -> 0x241D600   REB    exact
+luad_rawrunprotected                                       0x2551B80   -> 0x237AE50   REB    exact
+luaa_toobject                                              0x254B840   -> 0x2374ED0   REB    exact
+lua_pushvfstring                                           0x254CD40   -> 0x2376310   REB    exact
+pseudo2addr                                                0x254B780   -> 0x2374E10   REB    exact
+lua_clock                                                  0x25A9F10   -> 0x24016C0   REB    exact
+luaerror.readonlyerror                                     0x2585A80   -> 0x2396780   REB    exact
+luaerror.methoderror                                       0x2585A40   -> 0x2396740   REB    exact
+luaerror.indexerror                                        0x2585940   -> 0x2396640   REB    exact
+luaerror.ordererror                                        0x25858C0   -> 0x23965C0   REB    exact
+luaerror.forerrorl                                         0x2585790   -> 0x2396490   REB    exact
+newpage                                                    0x25A8E40   -> 0x2401F50   REB    exact
+newclasspage                                               0x25A96D0   -> 0x24028B0   REB    exact
+freeclasspage                                              0x25A8C80   -> 0x2401D80   REB    exact
+freeblock                                                  0x25A87C0   -> 0x2401790   REB    exact
+luam_free                                                  0x25A8870   -> 0x2401850   REB    exact
+luam_freegco                                               0x25A8920   -> 0x2401900   REB    exact
+luam_visitgco                                              0x25A8B20   -> 0x2401AF0   REB    exact
+luam_toobig                                                0x25A8790   -> 0x2401760   REB    exact
+signal.signalslot.disconnected                             0x20        -> 0x20               exact
+signal.signalslot.enginedisconnect                         0x20        -> 0x20               exact
+signal.signalslot.issubmittask                             0xB4        -> 0xB4               exact
+signal.signalslot.isonce                                   0xB5        -> 0xB5               exact
+signal.signalslot.oncefired                                0xB6        -> 0xB6               exact
+signal.signalslot.refs.luathreadrefid                      0x30        -> 0x30               exact
+signal.signalslot.refs.functionrefid                       0x34        -> 0x34               exact
+slot_wrapper.weak_object_ref                               0x68        -> 0x68               exact
+slot_wrapper.thread                                        0x28        -> 0x28               exact
+connection.next                                            0x10        -> 0x10               exact
+connection.enabled                                         0x20        -> 0x20               exact
+connection.slot_wrapper                                    0x30        -> 0x30               exact
+jobs_offsets.start                                         0xC8        -> 0xC8               exact
+jobs_offsets.end                                           0xD0        -> 0xD0               exact
+jobs_offsets.scriptcontext                                 0x1C0       -> 0x1C0              exact
+jobs_offsets.job_name                                      0x18        -> 0x18               exact
+runservice.renderstepbindings                              0x110       -> 0x110              exact
+runservice.bindingtree.left                                0x0         -> 0x0                exact
+runservice.bindingtree.parent                              0x8         -> 0x8                exact
+runservice.bindingtree.right                               0x10        -> 0x10               exact
+runservice.bindingtree.isnil                               0x19        -> 0x19               exact
+runservice.bindingtree.priority                            0x20        -> 0x20               exact
+runservice.bindingtree.vecfirst                            0x28        -> 0x28               exact
+runservice.bindingtree.veclast                             0x30        -> 0x30               exact
+runservice.binding.stride                                  0x50        -> 0x50               exact
+runservice.binding.name                                    0x0         -> 0x0                exact
+runservice.binding.namesize                                0x10        -> 0x10               exact
+runservice.binding.namecaps                                0x18        -> 0x18               exact
+runservice.binding.callback                                0x20        -> 0x4                leaf:memberkind.callback
+runservice.binding.callbackobject                          0x30        -> 0x30               exact
+runservice.callbackref.owner                               0x10        -> 0x10               exact
+runservice.callbackref.thread                              0x28        -> 0x28               exact
+runservice.callbackref.threadrefid                         0x30        -> 0x30               exact
+runservice.callbackref.functionrefid                       0x34        -> 0x34               exact
+runservice.maxnamelength                                   0x400       -> 0x400              exact
+runservice.maxprioritybuckets                              0x1000      -> 0x1000             exact
+runservice.maxbindingspernode                              0x1000      -> 0x1000             exact
+runservice.maxrefid                                        0xFFFFFF    -> 0xFFFFFF           exact
+datamodel.children                                         0x70        -> 0x70               exact
+datamodel.placeid                                          0x1A0       -> 0x1A0              exact
+datamodel.fakedatamodeltodatamodel                         0x1F8       -> 0x1F8              exact
+datamodel.fakedatamodelpointer                             0x8E16368   -> 0x8F87688   REB    exact
+datamodel.inparallelphase                                  0x55D       -> 0x55D              exact
+scriptcontext.face                                         0x9E8       -> 0x9F8              exact
+scriptcontext.requirebypass                                0xBC4       -> 0xA30              exact
+scriptcontext.datamodel                                    0x100       -> 0x100              exact
+basepart.primitive                                         0x178       -> 0x178              exact
+basepart.primitivestructure.overlap                        0x200       -> 0x200              exact
+instance.classdescriptor                                   0x18        -> 0x18               exact
+instance.sharedrefcontrol                                  0x10        -> 0x10               exact
+instance.sharedrefusecount                                 0x8         -> 0x8                exact
+classdescriptor.name                                       0x8         -> 0x8                exact
+property.name                                              0x8         -> 0x8                exact
+property.lockslot                                          0x44        -> 0x44               exact
+property.typeinfo                                          0x70        -> 0x70               exact
+property.instanceoffset                                    0x80        -> 0x88               leaf:callbackdesc.instanceoffset
+property.flags                                             0xAC        -> 0xB4               exact
+property.getset                                            0xB0        -> 0xB8               exact
+property.getsetref                                         0xB8        -> 0xC0               exact
+property.getsetvftgetter                                   0x18        -> 0x18               exact
+property.getsetvftsetter                                   0x20        -> 0x20               exact
+property.refdescriptorvftgetvalue                          0x100       -> 0x100              exact
+property.valuegetunavailable                               0xA1A140    -> 0xA7A320    REB    exact
+property.valuesetunavailable                               0x783B60    -> 0x7D4EC0    REB    exact
+property.optionalcoordinateframedtor                       0x1C148E0   -> 0x1CBAD50   REB    exact
+property.identitycoordinateframe                           0x66AA3E0   -> 0x67F6BC0   REB    exact
+property.optionalcoordinateframeengaged                    0x2         -> 0x2                exact
+property.optionalcoordinateframetagmask                    0x3         -> 0x3                exact
+property.netassetrefrelease                                0x1C23F40   -> 0x1CC9BC0   REB    exact
+property.netassetrefhandleguid                             0x10        -> 0x10               exact
+property.netassetrefhandletype                             0x20        -> 0x20               exact
+property.netassetmanagerget                                0x1C244A0   -> 0x1CCA120   REB    exact
+property.netassetproxyholder                               0x8         -> 0x8                exact
+property.netassetproxyvftsolidmesh                         0x6FAC560   -> 0x71083A0   REB    exact
+property.solidmeshsize                                     0x2AFCC50   -> 0x311A020   REB    exact
+property.solidmeshwrite                                    0x2AFCD30   -> 0x311A100   REB    exact
+property.sharedrepweakcount                                0xC         -> 0xC                exact
+property.pushcontent                                       0x40E6730   -> 0x1E9E980   REB    exact
+property.contentsourcetypemax                              0x4         -> 0x4                exact
+property.readcapabilities                                  0x38        -> 0x38               leaf:readcapabilities
+property.flagscriptable                                    0x10        -> 0x10               exact
+typeinfo.name                                              0x8         -> 0x8                exact
+typeinfo.typenum                                           0x30        -> 0x30               exact
+enumitem.name                                              0x8         -> 0x8                exact
+enumitem.value                                             0x30        -> 0x30               exact
+assetcontentmap.size                                       0x0         -> 0x0                exact
+assetcontentmap.capacity                                   0x4         -> 0x4                exact
+assetcontentmap.control                                    0x8         -> 0x8                exact
+assetcontentmap.slots                                      0x10        -> 0x10               exact
+assetcontentmap.bucketshift                                0x1C        -> 0x1C               exact
+assetcontentmap.headerhighwater                            0x4         -> 0x4                exact
+assetcontentmap.headerleafwordbase                         0x10        -> 0x10               exact
+assetcontentmap.headerbitmap                               0x18        -> 0x18               exact
+assetcontentmap.slotstride                                 0x50        -> 0x50               exact
+assetcontentmap.slotkey                                    0x0         -> 0x0                exact
+assetcontentmap.slotvalue                                  0x20        -> 0x20               exact
+assetcontentmap.destroy                                    0xA2BC20    -> 0xA8C720    REB    exact
+remoteevent.owninginstance                                 0x18        -> 0x18               exact
+remoteevent.signaturefromdescriptor                        0x60        -> 0x60               exact
+remoteevent.signaturetypesstart                            0x8         -> 0x8                exact
+remoteevent.signaturetypestride                            0x70        -> 0x70               exact
+remoteevent.raiseeventvftslot                              0x18        -> 0x18               exact
+localscript.actor                                          0x60        -> 0x60               exact
+localscript.protectedstring                                0x178       -> 0x178              exact
+modulescript.protectedstring                               0x120       -> 0x120              exact
+protectedstring.data                                       0x18        -> 0x18               exact
+protectedstring.size                                       0x28        -> 0x28               exact
+renderview.renderjobtoview                                 0x1E0       -> 0x1E0              exact
+renderview.viewtodevice                                    0x10        -> 0x10               exact
+renderview.devicetoswapchain                               0x80        -> 0x80               exact
+raknet.peervtable                                          0x704EE60   -> 0x71BC600   REB    exact
+raknet.vtableslotcount                                     0x7B        -> 0x1C               leaf:rbxtransport.vtableslotcount
+raknet.sendslot                                            0x14        -> 0x7                leaf:rbxtransport.sendslot
+raknet.jobtopeeroff                                        0x1E0       -> 0x1E0              exact
+rbxtransport.connvtable                                    0x70B4F38   -> 0x7221AB8   REB    exact
+rbxtransport.vtableslotcount                               0x1B        -> 0x1C               exact
+rbxtransport.sendslot                                      0x7         -> 0x7                exact
+rbxtransport.sendrawslot                                   0x6         -> 0x6                exact
+rbxtransport.send                                          0x39CE700   -> 0x3FF1610   REB    exact
+rbxtransport.sendraw                                       0x39CE420   -> 0x3FF1330   REB    exact
+rbxtransport.connshadowslots                               0x1D        -> 0x1D               exact
+rbxtransport.raknetconn.vtableslotcount                    0x1C        -> 0x1C               leaf:rbxtransport.vtableslotcount
+rbxtransport.raknetconn.sendraw                            0x3B52190   -> 0x3FF1330   REB    leaf:rbxtransport.sendraw
+rbxtransport.payloaddataslot                               0x1         -> 0x1                exact
+rbxtransport.payloadlenoff                                 0x30        -> 0x30               exact
+rbxtransport.rawpayloaddataoff                             0x10        -> 0x10               exact
+rbxtransport.rawpayloadlenoff                              0x30        -> 0x30               exact
+rbxtransport.client.mainvtable                             0x713EC90   -> 0x729E2F8   REB    exact
+rbxtransport.client.interfacevtable                        0x713EC38   -> 0x729E290   REB    exact
+rbxtransport.client.interfacevptroff                       0x98        -> 0x98               exact
+rbxtransport.client.interfaceslotcount                     0xA         -> 0xA                exact
+rbxtransport.client.onreceiveslot                          0x2         -> 0x2                exact
+rbxtransport.client.onreceive                              0x490B000   -> 0x4A02030   REB    exact
+rbxtransport.client.ownerconnoff                           0xF58       -> 0xF70              exact
+rbxtransport.client.ownerconnscanlimit                     0x11B8      -> 0x11E0             exact
+rbxtransport.channel.interfacevtable                       0x7041A88   -> 0x729E290   REB    leaf:rbxtransport.client.interfacevtable
+rbxtransport.appconnection.vtableslotcount                 0x30        -> 0x1C               leaf:rbxtransport.vtableslotcount
+robloxthread.getcapabilities                               0x1C31460   -> 0x1CD6E90   REB    leaf:getcapabilities
+signal.functionslotvftable                                 0x7117DF0   -> 0x7197890   REB    exact
+signal.functionslotalternatevftable                        0x7117C68   -> 0x71977A0   REB    exact
+signal.waitslotvftable                                     0x7117BD8   -> 0x7197640   REB    exact
+signal.wait                                                0x40F50E0   -> 0x2075060   REB    leaf:wait
+sharedstring.nodestring                                    0x18        -> 0x18               exact
+sharedstring.noderefcount                                  0x40        -> 0x40               exact
+flags.registry                                             0x84E2BF8   -> 0x86780E8   REB    exact
+flags.valuegetsetintvftable                                0x7147A20   -> 0x72A7AB0   REB    exact
+flags.valuegetsetdynamicintvftable                         0x7147B38   -> 0x72A7768   REB    exact
+flags.valuegetsetstringvftable                             0x7147C50   -> 0x72A7880   REB    exact
+flags.valuegetsetboolvftable                               0x7147908   -> 0x72A7998   REB    exact
+flags.valuegetsetdynamicboolvftable                        0x71477F0   -> 0x72A7650   REB    exact
+flags.valuegetsetchannelvftable                            0x7147D68   -> 0x72A7538   REB    exact
+flags.luaupromoteproto                                     0x81674E0   -> 0x82D74C0          leaf:fflagoffsets.fflags.luaupromoteproto
+flags.debugluauuserdefinedclassesruntime                   0x81674C0   -> 0x82D74E0          leaf:fflagoffsets.fflags.debugluauuserdefinedclassesruntime
+flags.userbxtransportclient                                0x811C498   -> 0x829C428   REB    exact
+flags.raknetfallbacktorbxtransport                         0x8135AB8   -> 0x82B0390   REB    exact
+flags.sendsgothroughconnection                             0x80F44C0   -> 0x826C010   REB    leaf:robloxfflags.fflag.sendsgothroughconnection
+flags.reg.listhead                                         0x8         -> 0x8                exact
+flags.reg.buckets                                          0x18        -> 0x18               exact
+flags.reg.mask                                             0x30        -> 0x30               exact
+flags.reg.nodeprevlink                                     0x8         -> 0x8                exact
+flags.reg.nodenext                                         0x0         -> 0x0                exact
+flags.reg.nodekey                                          0x10        -> 0x10               exact
+flags.reg.nodeentry                                        0x30        -> 0x30               exact
+flags.reg.entrystorage                                     0x20        -> 0x20               exact
+flags.reg.entrysnapshot                                    0x28        -> 0x28               exact
+flags.reg.maxflags                                         0x10000     -> 0x10000            exact
+luau.newuserdatatagged                                     0x254FC70   -> 0x23790A0   REB    exact
+luau.throw                                                 0x2551BB0   -> 0x237AE80   REB    exact
+luau.callinternal                                          0x254DD60   -> 0x2377300   REB    exact
+luau.callyieldable                                         0x2551C90   -> 0x237AF60   REB    exact
+luau.execute                                               0x259B710   -> 0x23B8950   REB    exact
+luau.executesinglestep                                     0x258E8D0   -> 0x23ABC50   REB    exact
+luau.gettypename                                           0x254C4D0   -> 0x2375B20   REB    exact
+luau.getobjecttypename                                     0x25897E0   -> 0x2411240   REB    exact
+luau.getobjecttypenamestring                               0x2589650   -> 0x24110B0   REB    exact
+luau.getline                                               0x2585450   -> 0x2396160   REB    exact
