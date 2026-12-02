@@ -622,9 +622,6 @@ inline int Instance::cloneref(lua_State *L)
     lua_pushlightuserdata(L, instance);
     lua_pushvalue(L, -3);
     lua_rawset(L, -5);
-    // Per-reference metadata belongs to the userdata, not the shared Instance.
-    if (lua_getmetatable(L, 1))
-        lua_setmetatable(L, -2);
     return 1;
 }
 
