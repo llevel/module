@@ -1357,7 +1357,7 @@ int getconnectionsV2(lua_State *L)
 
 int getconnections(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getconnections enter L=%p", L);
     luaL_checktype(L, 1, LUA_TUSERDATA);
     if (strcmp(luaL_typename(L, 1), ("RBXScriptSignal")) != 0)
         luaL_typeerror(L, 1, ("RBXScriptSignal"));

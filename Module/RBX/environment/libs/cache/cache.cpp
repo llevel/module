@@ -1,4 +1,4 @@
-﻿#include "Cache.hpp"
+#include "Cache.hpp"
 
 #include <lapi.h>
 #include <lgc.h>
@@ -85,7 +85,7 @@ int iscached(lua_State *L)
 
 int getreg(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getreg enter L=%p", L);
     Cache::luaL_trimstack(L, (int)0);
 
     lua_rawcheckstack(L, 1);

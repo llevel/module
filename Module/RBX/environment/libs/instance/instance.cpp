@@ -43,7 +43,7 @@ static bool IsRobloxInstance(lua_State *L, int idx)
 
 int Instance::getinstances(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getinstances enter L=%p", L);
     luaL_trimstack(L, 0);
 
     lua_newtable(L);
@@ -109,6 +109,7 @@ int Instance::getinstances(lua_State *L)
 
 int Instance::getnilinstances(lua_State *L)
 {
+    LOGF("sUNCTrace", "getnilinstances enter L=%p", L);
     luaL_trimstack(L, 0);
 
     lua_pushvalue(L, LUA_REGISTRYINDEX);
@@ -603,6 +604,7 @@ int Instance::getinstancecache(lua_State *L)
 }
 inline int Instance::cloneref(lua_State *L)
 {
+    LOGF("sUNCTrace", "cloneref enter L=%p", L);
     lua_check(L, 1);
     luaL_checktype(L, 1, LUA_TUSERDATA);
     std::string ud_t = luaL_typename(L, 1);

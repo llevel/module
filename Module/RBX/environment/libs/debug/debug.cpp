@@ -224,6 +224,7 @@ namespace Debug{
 
     }
     int debug_getupvalues(lua_State* L)    {
+        LOGF("sUNCTrace", "debug.getupvalues enter L=%p", L);
         Closure* cl = get_closure_from_arg(L, 1, true, true);
         if (!cl) {
             lua_createtable(L, 0, 0);
@@ -313,6 +314,7 @@ namespace Debug{
 
     }
     int debug_getconstants(lua_State* L)    {
+        LOGF("sUNCTrace", "debug.getconstants enter L=%p", L);
 
         // A C closure has no Proto. Validate the argument like the other debug
         // helpers do, but return an empty set instead of raising: callers use
@@ -426,6 +428,7 @@ namespace Debug{
 
     }
     int debug_getprotos(lua_State* L)    {
+        LOGF("sUNCTrace", "debug.getprotos enter L=%p", L);
         Closure* Func = header_get_function(L);
         bool active = !lua_isnoneornil(L, 2) ? (lua_toboolean(L, 2) != 0) : false;
         Proto* p = (Proto*)Func->l.p;
@@ -673,6 +676,7 @@ namespace Debug{
 
     }
     int debug_getstack(lua_State* L)    {
+        LOGF("sUNCTrace", "debug.getstack enter L=%p", L);
         int arg = 0;
         lua_State* target = L;
         if (lua_isthread(L, 1))        {
@@ -757,6 +761,7 @@ namespace Debug{
 
     }
     int debug_getinfo(lua_State* L)    {
+        LOGF("sUNCTrace", "debug.getinfo enter L=%p", L);
         luaL_checkany(L, 1);
         if (!(lua_isfunction(L, 1) || lua_isnumber(L, 1)))        {
             luaL_argerror(L, 1, ("function or number"));

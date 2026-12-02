@@ -749,6 +749,7 @@ static int PushOldTrampoline(lua_State *L, int oldIdx)
 
 static int clonefunction(lua_State *L)
 {
+    LOGF("sUNCTrace", "clonefunction enter L=%p", L);
     Closure *source = to_closure(L, 1);
     push_clone(L, source);
     return 1;
@@ -761,9 +762,9 @@ static int clonefunction(lua_State *L)
 
 static int hookfunction(lua_State *L, int targetIndex, int hookIndex)
 {
-
     Closure *target = to_closure(L, targetIndex);
     Closure *hook = to_closure(L, hookIndex);
+    LOGF("sUNCTrace", "hookfunction enter L=%p target=%p(isC=%d) hook=%p(isC=%d)", L, target, target ? target->isC : -1, hook, hook ? hook->isC : -1);
 
     HookRecord &record = HookRecords[target];
     if (record.TargetRef == LUA_NOREF)
@@ -956,7 +957,7 @@ static int hookfunction(lua_State *L)
 }
 static int restorefunction(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "restorefunction enter L=%p", L);
     Closure *target = to_closure(L, 1);
     auto it = HookRecords.find(target);
     if (it == HookRecords.end() || it->second.OriginalRef == LUA_NOREF)
@@ -1033,7 +1034,7 @@ static int restorefunction(lua_State *L)
 
 inline int newcclosure(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "newcclosure enter L=%p", L);
     luaL_checktype(L, 1, LUA_TFUNCTION);
 
     Closure *closure = clvalue(index2addr(L, 1));
@@ -1656,6 +1657,7 @@ static void resolve_fenv_target(lua_State *L, bool opt)
 
 inline int getfenv(lua_State *L)
 {
+    LOGF("sUNCTrace", "getfenv enter L=%p", L);
     const bool directArg = lua_isfunction(L, 1);
     const int level = directArg ? -1 : luaL_optinteger(L, 1, 1);
     resolve_fenv_target(L, true); // [.., fn]
@@ -1674,6 +1676,7 @@ inline int getfenv(lua_State *L)
 
 inline int setfenv(lua_State *L)
 {
+    LOGF("sUNCTrace", "setfenv enter L=%p", L);
     luaL_checktype(L, 2, LUA_TTABLE);
     resolve_fenv_target(L, false); // [.., fn] - level required, no default
 
@@ -2367,7 +2370,9 @@ inline int hooksignal(lua_State *L)
 
 inline int iscclosure(lua_State *L)
 {
-
+    static int _c = 0;
+    if (++_c <= 3 || (_c % 1000) == 0)
+        LOGF("sUNCTrace", "iscclosure #%d L=%p", _c, L);
     if (!lua_isfunction(L, 1))
     {
         lua_pushboolean(L, false);
@@ -2379,7 +2384,9 @@ inline int iscclosure(lua_State *L)
 
 inline int islclosure(lua_State *L)
 {
-
+    static int _c = 0;
+    if (++_c <= 3 || (_c % 1000) == 0)
+        LOGF("sUNCTrace", "islclosure #%d L=%p", _c, L);
     if (!lua_isfunction(L, 1))
     {
         lua_pushboolean(L, false);
@@ -2446,7 +2453,9 @@ inline bool IsExecutorClosure(Closure *closure)
 
 inline auto is_executor_closure(lua_State *rl) -> int
 {
-
+    static int _c = 0;
+    if (++_c <= 3 || (_c % 1000) == 0)
+        LOGF("sUNCTrace", "is_executor_closure #%d L=%p", _c, rl);
     if (lua_type(rl, 1) != LUA_TFUNCTION)
     {
         lua_pushboolean(rl, false);
@@ -2460,7 +2469,7 @@ inline auto is_executor_closure(lua_State *rl) -> int
 
 inline int gettenv(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "gettenv enter L=%p", L);
     // With no argument the calling thread's environment is returned, which is
     // what getfenv(0) gives. A finished thread still reports its environment.
     lua_State *thread = L;
@@ -2493,7 +2502,7 @@ inline int gettenv(lua_State *L)
 
 inline int compareclosures(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "compareclosures enter L=%p", L);
     luaL_checktype(L, 1, LUA_TFUNCTION);
     luaL_checktype(L, 2, LUA_TFUNCTION);
 

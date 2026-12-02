@@ -1,8 +1,10 @@
 #pragma once
 
 #include <Windows.h>
+#include <csignal>
 #include <cstdint>
 #include <cstdio>
+#include <exception>
 #include <intrin.h>
 
 #include <Utilitys/Globals.hpp>
@@ -229,8 +231,157 @@ static LONG WINAPI Handler(EXCEPTION_POINTERS *ep)
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+static LONG WINAPI ContinueHandler(EXCEPTION_POINTERS *ep)
+{
+    if (!ep || !ep->ExceptionRecord)
+        return EXCEPTION_CONTINUE_SEARCH;
+
+    const DWORD code = ep->ExceptionRecord->ExceptionCode;
+    if (code != EXCEPTION_ACCESS_VIOLATION && code != EXCEPTION_ILLEGAL_INSTRUCTION &&
+        code != EXCEPTION_INT_DIVIDE_BY_ZERO && code != EXCEPTION_STACK_OVERFLOW && code != 0xC0000409)
+    {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    const uintptr_t excAddr = reinterpret_cast<uintptr_t>(ep->ExceptionRecord->ExceptionAddress);
+    if (excAddr >= 0xFFFFFFFFFFFF0000ULL)
+        return EXCEPTION_CONTINUE_SEARCH;
+
+    if (InterlockedCompareExchange(&g_handlingCrash, 1, 0) != 0)
+        return EXCEPTION_CONTINUE_SEARCH;
+
+    wchar_t folder[MAX_PATH]{};
+    wchar_t path[MAX_PATH]{};
+    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\VynxVX\\Crashlogs", folder, MAX_PATH))
+    {
+        wchar_t base[MAX_PATH]{};
+        if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\VynxVX", base, MAX_PATH))
+            CreateDirectoryW(base, nullptr);
+        CreateDirectoryW(folder, nullptr);
+        swprintf_s(path, L"%s\\Crashlog_%lu.txt", folder, GetCurrentProcessId());
+        FILE *file = nullptr;
+        if (_wfopen_s(&file, path, L"w") == 0 && file)
+        {
+            SYSTEMTIME time{};
+            GetLocalTime(&time);
+            fprintf(file,
+                    "========================================\n"
+                    "VynxVX Crash Log (VCH)\n"
+                    "========================================\n\n"
+                    "time: %04u-%02u-%02u %02u:%02u:%02u\n"
+                    "pid:  %lu\n"
+                    "tid:  %lu\n\n",
+                    time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond, GetCurrentProcessId(),
+                    GetCurrentThreadId());
+            __try
+            {
+                WriteException(file, ep);
+            }
+            __except (EXCEPTION_EXECUTE_HANDLER)
+            {
+                fprintf(file, "\n[exception while generating crash information]\n");
+            }
+            fprintf(file, "\n========================================\n");
+            fclose(file);
+        }
+    }
+
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+static LONG WINAPI VehLogger(EXCEPTION_POINTERS *ep)
+{
+    if (!ep || !ep->ExceptionRecord)
+        return EXCEPTION_CONTINUE_SEARCH;
+
+    const DWORD code = ep->ExceptionRecord->ExceptionCode;
+    if (code != EXCEPTION_ACCESS_VIOLATION && code != EXCEPTION_ILLEGAL_INSTRUCTION &&
+        code != EXCEPTION_INT_DIVIDE_BY_ZERO && code != EXCEPTION_STACK_OVERFLOW && code != 0xC0000409)
+    {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    const uintptr_t excAddr = reinterpret_cast<uintptr_t>(ep->ExceptionRecord->ExceptionAddress);
+    // Skip Hyperion's synthetic negative-address faults (0xFFFFFFFFFFFFFFF5..F8)
+    if (excAddr >= 0xFFFFFFFFFFFF0000ULL)
+        return EXCEPTION_CONTINUE_SEARCH;
+
+    static volatile LONG count = 0;
+    if (InterlockedIncrement(&count) > 25)
+        return EXCEPTION_CONTINUE_SEARCH;
+
+    // Minimal stack usage so even EXCEPTION_STACK_OVERFLOW logs safely.
+    static CRITICAL_SECTION vehLock;
+    static volatile LONG vehLockInit = 0;
+    if (InterlockedCompareExchange(&vehLockInit, 1, 0) == 0)
+        InitializeCriticalSection(&vehLock);
+
+    EnterCriticalSection(&vehLock);
+    static wchar_t folder[MAX_PATH]{};
+    static wchar_t path[MAX_PATH]{};
+    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\VynxVX\\Crashlogs", folder, MAX_PATH))
+    {
+        static wchar_t base[MAX_PATH]{};
+        if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\VynxVX", base, MAX_PATH))
+            CreateDirectoryW(base, nullptr);
+        CreateDirectoryW(folder, nullptr);
+        swprintf_s(path, L"%s\\Veh_%lu.log", folder, GetCurrentProcessId());
+        FILE *file = nullptr;
+        if (_wfopen_s(&file, path, L"a") == 0 && file)
+        {
+            static char addr[512]{};
+            GetModuleName(excAddr, addr, sizeof(addr));
+            fprintf(file, "\n==== exception tid=%lu code=0x%08lX flags=0x%08lX addr=%s ====\n",
+                    GetCurrentThreadId(), code, ep->ExceptionRecord->ExceptionFlags, addr);
+            if (code != EXCEPTION_STACK_OVERFLOW)
+                WriteException(file, ep);
+            fclose(file);
+        }
+    }
+    LeaveCriticalSection(&vehLock);
+
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+static void WriteCrashNote(const char *reason)
+{
+    wchar_t folder[MAX_PATH]{};
+    wchar_t path[MAX_PATH]{};
+    if (!ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\VynxVX\\Crashlogs", folder, MAX_PATH))
+        return;
+    wchar_t base[MAX_PATH]{};
+    if (ExpandEnvironmentStringsW(L"%LOCALAPPDATA%\\VynxVX", base, MAX_PATH))
+        CreateDirectoryW(base, nullptr);
+    CreateDirectoryW(folder, nullptr);
+    swprintf_s(path, L"%s\\Veh_%lu.log", folder, GetCurrentProcessId());
+    FILE *file = nullptr;
+    if (_wfopen_s(&file, path, L"a") == 0 && file)
+    {
+        SYSTEMTIME t{};
+        GetLocalTime(&t);
+        fprintf(file, "\n==== %s at %02u:%02u:%02u.%03u tid=%lu ====\n", reason ? reason : "abort/terminate", t.wHour,
+                t.wMinute, t.wSecond, t.wMilliseconds, GetCurrentThreadId());
+        fclose(file);
+    }
+}
+
+static void TerminateHandler()
+{
+    WriteCrashNote("std::terminate");
+    std::abort();
+}
+
+static void AbortHandler(int)
+{
+    WriteCrashNote("SIGABRT");
+}
+
 inline void Initialize()
 {
+    std::set_terminate(TerminateHandler);
+    std::signal(SIGABRT, AbortHandler);
+    AddVectoredExceptionHandler(1, VehLogger);
+    AddVectoredContinueHandler(1, ContinueHandler);
     SetUnhandledExceptionFilter(Handler);
 }
 } // namespace CrashHandler

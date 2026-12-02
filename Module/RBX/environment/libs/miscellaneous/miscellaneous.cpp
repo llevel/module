@@ -1,5 +1,6 @@
 #include "Miscellaneous.hpp"
 
+#include <Utilitys/Log.hpp>
 #include <lgc.h>
 
 #include <lstate.h>
@@ -986,6 +987,7 @@ int clearteleportqueue(lua_State *)
 }
 int gethui(lua_State *L)
 {
+    LOGF("sUNCTrace", "gethui enter L=%p", L);
     lua_getglobal(L, ("game"));
     if (!lua_isuserdata(L, -1))
     {

@@ -207,13 +207,13 @@ struct lua_State;
 struct YieldState;
 struct YieldingLuaThread;
 
-struct BytecodeSpan
+struct alignas(16) BytecodeSpan
 {
     const char *data;
     std::size_t size;
 };
 static_assert(sizeof(BytecodeSpan) == 0x10);
-using LuaVMLoad_t = int32_t(__fastcall *)(lua_State *, const BytecodeSpan *, const char *, int32_t);
+using LuaVMLoad_t = int32_t(__fastcall *)(lua_State *, const std::string *, const char *, int32_t);
 
 struct LookupResult
 {

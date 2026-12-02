@@ -1,5 +1,6 @@
 #include "Metatable.hpp"
 
+#include <Utilitys/Log.hpp>
 #include <Windows.h>
 #include <lapi.h>
 #include <ldo.h>
@@ -26,7 +27,9 @@ namespace Metatable
 
 int getrawmetatable(lua_State *LS)
 {
-
+    static int _c = 0;
+    if (++_c <= 3 || (_c % 1000) == 0)
+        LOGF("sUNCTrace", "getrawmetatable #%d L=%p", _c, LS);
     if (LS->userdata == nullptr)
         return 0;
 
@@ -57,7 +60,7 @@ int isreadonly(lua_State *L)
 
 int setrawmetatable(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "setrawmetatable enter L=%p", L);
     luaL_checkany(L, 1);
     luaL_checktype(L, 2, LUA_TTABLE);
 
@@ -171,6 +174,7 @@ static int NamecallWrapperCall(lua_State *L)
 
 inline int hookmetamethod(lua_State *L)
 {
+    LOGF("sUNCTrace", "hookmetamethod enter L=%p method=%s", L, lua_tostring(L, 2) ? lua_tostring(L, 2) : "?");
     luaL_checkany(L, 1);
     luaL_checktype(L, 2, LUA_TSTRING);
     luaL_checktype(L, 3, LUA_TFUNCTION);

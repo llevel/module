@@ -34,6 +34,7 @@ void raknetwatcher()
 
 void MainThread(HMODULE hModule)
 {
+    LogFile::Init();
     LOGF("Module", "Execution diagnostics build started; pid=%lu", GetCurrentProcessId());
     char appdata[MAX_PATH] = {};
     if (GetEnvironmentVariableA(("APPDATA"), appdata, MAX_PATH) && appdata[0] != '\0')

@@ -442,7 +442,7 @@ static std::uint8_t GetTargetBytecodeVersion()
 
 int getscriptbytecode(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getscriptbytecode enter L=%p", L);
     luaL_checktype(L, 1, LUA_TUSERDATA);
 
     const char *typeName = luaL_typename(L, 1);
@@ -515,7 +515,7 @@ bool IsModuleScriptValue(lua_State *L, int index)
 
 int getloadedmodules(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getloadedmodules enter L=%p", L);
     lua_normalisestack(L, 0);
     lua_newtable(L);
 
@@ -648,6 +648,9 @@ __forceinline int getscripts(lua_State *L)
 
 void PushGCObjects(lua_State *L, bool includeTables)
 {
+    lua_rawcheckstack(L, 4);
+    luaC_threadbarrier(L);
+
     lua_newtable(L);
     lua_newtable(L);
 
@@ -676,9 +679,9 @@ void PushGCObjects(lua_State *L, bool includeTables)
 
         const auto gcObjectType = gcObj->gch.tt;
         if (gcObjectType == LUA_TFUNCTION || gcObjectType == LUA_TTHREAD || gcObjectType == LUA_TUSERDATA ||
-            gcObjectType == LUA_TLIGHTUSERDATA || gcObjectType == LUA_TBUFFER ||
-            (gcObjectType == LUA_TTABLE && context->includeTables))
+            gcObjectType == LUA_TBUFFER || (gcObjectType == LUA_TTABLE && context->includeTables))
         {
+            lua_rawcheckstack(luaThread, 2);
             luaThread->top->value.gc = gcObj;
             luaThread->top->tt = gcObjectType;
             incr_top(luaThread);
@@ -695,14 +698,13 @@ void PushGCObjects(lua_State *L, bool includeTables)
 
 int getgc(lua_State *L)
 {
-
     PushGCObjects(L, luaL_optboolean(L, 1, false));
     return 1;
 };
 
 int getrenv(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getrenv enter L=%p", L);
     lua_check(L, 0);
     lua_State *RobloxState = L->global->mainthread;
 
@@ -754,7 +756,7 @@ void PushTable(lua_State *L, LuaTable *Table)
 
 int getcallingscript(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getcallingscript enter L=%p", L);
     for (CallInfo *Frame = L->ci; Frame >= L->base_ci; --Frame)
     {
         if (!ttisfunction(Frame->func))
@@ -780,7 +782,7 @@ int getcallingscript(lua_State *L)
 
 int getsenv(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getsenv enter L=%p", L);
     luaL_checktype(L, 1, LUA_TUSERDATA);
 
     auto script = *reinterpret_cast<std::uintptr_t *>(lua_touserdata(L, 1));
@@ -915,7 +917,9 @@ int getscriptthread(lua_State *L)
 }
 int checkcaller(lua_State *L)
 {
-
+    static int _c = 0;
+    if (++_c <= 3 || (_c % 1000) == 0)
+        LOGF("sUNCTrace", "checkcaller #%d L=%p", _c, L);
     if (Shared::ExploitThread && L == Shared::ExploitThread)
     {
         lua_pushboolean(L, true);
@@ -979,7 +983,7 @@ bool GetInstanceClassName(lua_State *L, int index, std::string &className)
 
 int getscriptclosure(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getscriptclosure enter L=%p", L);
     luaL_checktype(L, 1, LUA_TUSERDATA);
 
     std::string className;
@@ -1013,6 +1017,7 @@ int getscriptclosure(lua_State *L)
 
     if (!found || encrypted.empty())
     {
+        LOGF("sUNCTrace", "getscriptclosure nil: found=%d enc=%zu class=%s", found ? 1 : 0, encrypted.size(), className.c_str());
         lua_pushnil(L);
         return 1;
     }
@@ -1031,14 +1036,13 @@ int getscriptclosure(lua_State *L)
     lua_xmove(L, thread, 1);
     lua_setglobal(thread, ("script"));
 
-    const BytecodeSpan span{encrypted.data(), encrypted.size()};
-    const int loadResult = Roblox::LuaVMLoad(thread, &span, ("getscriptclosure"), 0);
+    const int loadResult = Roblox::LuaVMLoad(thread, &decoded, ("getscriptclosure"), 0);
 
     if (loadResult != LUA_OK)
     {
         const char *error = lua_tostring(thread, -1);
-        LOGF("Script", "getscriptclosure nil: LuaVMLoad=%d err=%s (class=%s len=%zu)", loadResult,
-             error ? error : "<null>", className.c_str(), encrypted.size());
+        LOGF("Script", "getscriptclosure nil: luau_load=%d err=%s (class=%s len=%zu)", loadResult,
+             error ? error : "<null>", className.c_str(), decoded.size());
 
         lua_settop(thread, 0);
         lua_unref(L, thread_ref);
@@ -1067,6 +1071,7 @@ int getscriptclosure(lua_State *L)
 
     task_scheduler::SetProtoCapabilities(closure->l.p, &MaxCapabilities);
 
+    luaC_threadbarrier(L);
     lua_xmove(thread, L, 1);
     lua_settop(thread, 0);
     lua_unref(L, thread_ref);
@@ -1079,7 +1084,7 @@ static PushInstanceWeakPtrT PushInstanceWeakPtr = (PushInstanceWeakPtrT)Roblox::
 
 int getscriptfromthread(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getscriptfromthread enter L=%p", L);
     luaL_checktype(L, 1, LUA_TTHREAD);
 
     lua_State *thread = lua_tothread(L, 1);
@@ -1098,7 +1103,7 @@ int getscriptfromthread(lua_State *L)
 
 int getrunningscriptsv2(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getrunningscripts enter L=%p", L);
     lua_newtable(L);
     int tableIndex = lua_gettop(L);
     int i = 0;
@@ -1341,7 +1346,7 @@ inline std::string shatobyfron(const std::string &msg)
 
 int getscripthash(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getscripthash enter L=%p", L);
     luaL_checktype(L, 1, LUA_TUSERDATA);
     const char *typeName = luaL_typename(L, 1);
     if (!typeName || std::strcmp(typeName, "Instance") != 0)
@@ -1901,6 +1906,7 @@ inline bool functionHasUpvalues(lua_State *L, int funcIndex, int upvaluesIndex)
 
 inline int filtergc(lua_State *L)
 {
+    LOGF("sUNCTrace", "filtergc enter L=%p type=%d", L, lua_type(L, 1));
     luaL_checkany(L, 1);
 
     constexpr int filterOptions = 2;

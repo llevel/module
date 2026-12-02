@@ -828,7 +828,7 @@ int setscriptable(lua_State *L)
 //   * ordinary readable property ...... value, false
 int gethiddenproperty(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "gethiddenproperty enter L=%p", L);
     constexpr int BinaryStringType = 30;
     constexpr int StringType = 6;
 
@@ -937,7 +937,7 @@ int gethiddenproperty(lua_State *L)
 //   * normally non-scriptable ......... true
 int sethiddenproperty(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "sethiddenproperty enter L=%p", L);
     constexpr int BinaryStringType = 30;
     constexpr int SharedStringType = 63;
     constexpr int StringType = 6;
@@ -1148,7 +1148,7 @@ int getproperties(lua_State *L)
 
 int getcallbackvalue(lua_State *L)
 {
-
+    LOGF("sUNCTrace", "getcallbackvalue enter L=%p", L);
     luaL_checktype(L, 1, LUA_TUSERDATA);
     luaL_checktype(L, 2, LUA_TSTRING);
 
