@@ -1009,12 +1009,19 @@ int getscriptclosure(lua_State *L)
         found = false;
     }
 
-    if (!found || encrypted.empty())
+    if (!found || decoded.empty())
     {
-        LOGF("sUNCTrace", "getscriptclosure nil: found=%d enc=%zu class=%s", found ? 1 : 0, encrypted.size(), className.c_str());
         lua_pushnil(L);
         return 1;
     }
+
+    const uint64_t magic = *reinterpret_cast<const uint64_t *>(REBASE(0x6800880));
+    std::string payload;
+    payload.resize(sizeof(magic) + decoded.size());
+    std::memcpy(payload.data(), &magic, sizeof(magic));
+    std::memcpy(payload.data() + sizeof(magic), decoded.data(), decoded.size());
+
+    alignas(16) BytecodeSpan span{payload.data(), payload.size()};
 
     lua_State *thread = lua_newthread(L);
     if (!thread)
@@ -1030,7 +1037,7 @@ int getscriptclosure(lua_State *L)
     lua_xmove(L, thread, 1);
     lua_setglobal(thread, ("script"));
 
-    const int loadResult = Roblox::LuaVMLoad(thread, &encrypted, ("getscriptclosure"), 0);
+    const int loadResult = Roblox::LuaVMLoad(thread, &span, ("getscriptclosure"), 0);
 
     if (loadResult != LUA_OK)
     {
@@ -1046,7 +1053,6 @@ int getscriptclosure(lua_State *L)
 
     if (!lua_isLfunction(thread, -1))
     {
-
         lua_settop(thread, 0);
         lua_unref(L, thread_ref);
         lua_pushnil(L);
