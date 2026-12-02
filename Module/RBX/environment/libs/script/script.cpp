@@ -485,15 +485,6 @@ int getscriptbytecode(lua_State *L)
         return 1;
     }
 
-    const std::uint8_t targetVersion = GetTargetBytecodeVersion();
-    const std::uint8_t scriptVersion = static_cast<std::uint8_t>(bytecode[0]);
-
-    if (scriptVersion != targetVersion && scriptVersion != 0)
-    {
-
-        bytecode[0] = static_cast<char>(targetVersion);
-    }
-
     lua_pushlstring(L, bytecode.data(), bytecode.size());
     return 1;
 }
@@ -1036,7 +1027,7 @@ int getscriptclosure(lua_State *L)
     lua_xmove(L, thread, 1);
     lua_setglobal(thread, ("script"));
 
-    const int loadResult = Roblox::LuaVMLoad(thread, &decoded, ("getscriptclosure"), 0);
+    const int loadResult = Roblox::LuaVMLoad(thread, &encrypted, ("getscriptclosure"), 0);
 
     if (loadResult != LUA_OK)
     {

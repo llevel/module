@@ -386,11 +386,16 @@ int getthreadidentity(lua_State *L)
 }
 int getgenv(lua_State *L)
 {
+    lua_State *Owner = Shared::ExploitThread;
+    if (Owner && Owner->gt && Owner->global == L->global)
+    {
+        lua_rawcheckstack(L, 1);
+        luaC_threadbarrier(L);
+        sethvalue(L, L->top, Owner->gt);
+        incr_top(L);
+        return 1;
+    }
 
-    // Scripts run on their own sandbox threads. Returning the executor
-    // thread's globals makes `X = 1` invisible through `getgenv().X`, which
-    // CET checks. The calling thread's globals are the same table its own
-    // assignments use, so the two views agree.
     lua_pushvalue(L, LUA_GLOBALSINDEX);
     return 1;
 }

@@ -314,25 +314,7 @@ namespace Debug{
 
     }
     int debug_getconstants(lua_State* L)    {
-        LOGF("sUNCTrace", "debug.getconstants enter L=%p", L);
-
-        // A C closure has no Proto. Validate the argument like the other debug
-        // helpers do, but return an empty set instead of raising: callers use
-        // that as the normal "nothing here" result. Letting header_get_function
-        // reject C closures here makes security tests crash on the next line.
-        luaL_checkany(L, 1);
-        if (!lua_isfunction(L, 1) && !lua_isnumber(L, 1))            luaL_argerror(L, 1, ("function or number"));
-        if (lua_iscfunction(L, 1))        {
-            lua_newtable(L);
-            return 1;
-
-        }
         const auto Func = header_get_function(L);
-        if (Func->isC)        {
-            lua_newtable(L);
-            return 1;
-
-        }
         const auto p = (Proto*)Func->l.p;
         lua_createtable(L, p->sizek, 0);
         for (int i = 0;
@@ -356,22 +338,7 @@ namespace Debug{
     }
     int debug_getconstant(lua_State* L)    {
         const auto idx = luaL_checkinteger(L, 2);
-
-        // Same C-closure rule as getconstants: report a missing constant
-        // instead of raising when the probe walks a C function's constants.
-        luaL_checkany(L, 1);
-        if (!lua_isfunction(L, 1) && !lua_isnumber(L, 1))            luaL_argerror(L, 1, ("function or number"));
-        if (lua_iscfunction(L, 1))        {
-            lua_pushnil(L);
-            return 1;
-
-        }
         const auto Func = header_get_function(L);
-        if (Func->isC)        {
-            lua_pushnil(L);
-            return 1;
-
-        }
         const auto p = (Proto*)Func->l.p;
         const auto level = -lua_gettop(L);
         if (p->sizek <= 0)        {

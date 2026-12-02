@@ -627,7 +627,7 @@ static int connection_index(lua_State *L)
     auto is_lua_connection = [&]() -> bool {
         Closure *fn = native_function();
         if (fn && fn->tt == LUA_TFUNCTION)
-            return true;
+            return !fn->isC && !con->ForeignState;
 
         // Signal:Wait owns a suspended Lua thread rather than a handler.
         if (get_wait_thread(con->connection))
@@ -1951,7 +1951,10 @@ int replicatesignal(lua_State *luaState)
             luaL_error(luaState, ("signal cannot be replicated"));
 
         if (!IsReplicableClass(probeClass))
+        {
+            LOGF("Signals", "replicatesignal rejected class='%s'", probeClass);
             luaL_error(luaState, ("signal cannot be replicated"));
+        }
     }
 
     const uintptr_t eventInstance = *static_cast<uintptr_t *>(lua_touserdata(luaState, 1));
