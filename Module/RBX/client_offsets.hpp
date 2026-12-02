@@ -63,6 +63,7 @@ namespace ClientOffsets
         const uintptr_t NameManagerPtr                   = REBASE(0x866FFB8);
         const uintptr_t InternPropertyName               = REBASE(0x2F8CC40);
         const uintptr_t LookupPropertyName               = REBASE(0x2F8D050);
+        const uintptr_t OperatorDelete                   = REBASE(0x4C465E0);
         constexpr uintptr_t PropertyMapOffset            = 0x1E8;
         constexpr uintptr_t NameId                       = 0x20;
         constexpr uint32_t MaxNameId                     = 0x4000;

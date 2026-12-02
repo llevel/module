@@ -621,18 +621,82 @@ bool set_property_value(lua_State *L, int instanceIndex, int propertyIndex, int 
     return true;
 }
 
+struct RawRbxString
+{
+    union
+    {
+        char buf[16];
+        char *ptr;
+    };
+    size_t size;
+    size_t cap;
+};
+
+static void free_rbx_string(RawRbxString &raw) noexcept
+{
+    if (raw.cap < 16 || !raw.ptr)
+        return;
+
+    void *allocPtr = raw.ptr;
+    const size_t bytes = raw.cap + 1;
+    if (bytes >= 0x1000)
+    {
+        uintptr_t basePtr = 0;
+        if (!read_value(reinterpret_cast<uintptr_t>(raw.ptr) - sizeof(uintptr_t), basePtr) || !basePtr)
+            return;
+        allocPtr = reinterpret_cast<void *>(basePtr);
+    }
+
+    using DeleteFn = void(__fastcall *)(void *);
+    __try
+    {
+        reinterpret_cast<DeleteFn>(ClientOffsets::RobloxProperty::OperatorDelete)(allocPtr);
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+    }
+}
+
 bool call_string_getter_seh(uintptr_t getter_addr, void *getset, void *inst, std::string *output)
 {
     using Fn = void(__fastcall *)(void *, void *, void *);
+    if (!output)
+        return false;
+
+    output->clear();
+    RawRbxString raw{};
+    raw.cap = 15;
+
     __try
     {
-        reinterpret_cast<Fn>(getter_addr)(getset, output, inst);
+        reinterpret_cast<Fn>(getter_addr)(getset, &raw, inst);
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
         return false;
     }
-    return true;
+
+    constexpr size_t MaximumLength = 64ull * 1024ull * 1024ull;
+    bool ok = false;
+    if (raw.size <= MaximumLength && raw.cap >= raw.size)
+    {
+        if (raw.size == 0)
+        {
+            ok = true;
+        }
+        else
+        {
+            const char *data = (raw.cap >= 16) ? raw.ptr : raw.buf;
+            if (data && can_read(reinterpret_cast<uintptr_t>(data), raw.size))
+            {
+                output->assign(data, raw.size);
+                ok = true;
+            }
+        }
+    }
+
+    free_rbx_string(raw);
+    return ok;
 }
 
 bool call_content_getter_seh(uintptr_t getterAddress, void *getset, void *instance, std::string &out)
@@ -640,16 +704,18 @@ bool call_content_getter_seh(uintptr_t getterAddress, void *getset, void *instan
     using GetterFn = void(__fastcall *)(void *, uintptr_t *, void *);
 
     out.clear();
-    uintptr_t sharedString = 0;
+    uintptr_t sharedStringBuf[4] = {};
 
     __try
     {
-        reinterpret_cast<GetterFn>(getterAddress)(getset, &sharedString, instance);
+        reinterpret_cast<GetterFn>(getterAddress)(getset, sharedStringBuf, instance);
     }
     __except (EXCEPTION_EXECUTE_HANDLER)
     {
         return false;
     }
+
+    uintptr_t sharedString = sharedStringBuf[0];
 
     if (!sharedString || !Checker::CheckPointer(sharedString))
         return false;
@@ -709,9 +775,9 @@ bool push_property_value_direct_impl(lua_State *L, void *getset, void *inst, uin
         }
         case 29: {
             using Fn = void(__fastcall *)(void *, void *, void *);
-            uint64_t tmp = 0;
-            reinterpret_cast<Fn>(getter_addr)(getset, &tmp, inst);
-            lua_pushinteger(L, static_cast<int>(static_cast<uint32_t>(tmp)));
+            uint64_t tmp[4] = {};
+            reinterpret_cast<Fn>(getter_addr)(getset, tmp, inst);
+            lua_pushinteger(L, static_cast<int>(static_cast<uint32_t>(tmp[0])));
             return true;
         }
         }
