@@ -1,12 +1,11 @@
 #include "graphics.h"
-#include "ui/ui.h"
 #include "render_chain.h"
-#include <RBX/task_scheduler/task_scheduler.hpp>
+#include "ui/ui.h"
 #include <RBX/environment/libs/drawingimmediate/drawingimmediate.hpp>
+#include <RBX/task_scheduler/task_scheduler.hpp>
 #include <Utilitys/Log.hpp>
 
 #include <imgui/addons/imgui_notify.h>
-
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam);
 
@@ -17,44 +16,52 @@ bool module::core::graphics::c_graphics::show_ui = false;
 
 namespace
 {
-    template<typename T>
-    void release_probe_reference(T*& object)
+template <typename T> void release_probe_reference(T *&object)
+{
+    T *owned = object;
+    object = nullptr;
+    if (!owned)
+        return;
+    __try
     {
-        T* owned = object;
-        object = nullptr;
-        if (!owned) return;
-        __try { owned->Release(); }
-        __except (EXCEPTION_EXECUTE_HANDLER) {}
+        owned->Release();
     }
-
-    bool acquire_render_device(IDXGISwapChain* swapchain, DXGI_SWAP_CHAIN_DESC& desc,
-        ID3D11Device*& device, ID3D11DeviceContext*& context)
+    __except (EXCEPTION_EXECUTE_HANDLER)
     {
-        device = nullptr;
-        context = nullptr;
-        desc = {};
-        bool acquired = false;
-        // Keep SEH in this leaf helper; initialization owns C++ objects.
-        __try
-        {
-            if (SUCCEEDED(swapchain->GetDesc(&desc)) && IsWindow(desc.OutputWindow) &&
-                SUCCEEDED(swapchain->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&device))) && device)
-            {
-                device->GetImmediateContext(&context);
-                acquired = context != nullptr;
-            }
-        }
-        __except (EXCEPTION_EXECUTE_HANDLER) { acquired = false; }
-        if (!acquired)
-        {
-            release_probe_reference(context);
-            release_probe_reference(device);
-        }
-        return acquired;
     }
 }
 
-ID3D11Device* module::core::graphics::c_graphics::get_device()
+bool acquire_render_device(IDXGISwapChain *swapchain, DXGI_SWAP_CHAIN_DESC &desc, ID3D11Device *&device,
+                           ID3D11DeviceContext *&context)
+{
+    device = nullptr;
+    context = nullptr;
+    desc = {};
+    bool acquired = false;
+    // Keep SEH in this leaf helper; initialization owns C++ objects.
+    __try
+    {
+        if (SUCCEEDED(swapchain->GetDesc(&desc)) && IsWindow(desc.OutputWindow) &&
+            SUCCEEDED(swapchain->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void **>(&device))) && device)
+        {
+            device->GetImmediateContext(&context);
+            acquired = context != nullptr;
+        }
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER)
+    {
+        acquired = false;
+    }
+    if (!acquired)
+    {
+        release_probe_reference(context);
+        release_probe_reference(device);
+    }
+    return acquired;
+}
+} // namespace
+
+ID3D11Device *module::core::graphics::c_graphics::get_device()
 {
     return graphics->d3d11_device;
 }
@@ -66,8 +73,8 @@ void module::core::graphics::c_graphics::initialize()
 
     detail::SwapChainCandidate candidate{};
     DXGI_SWAP_CHAIN_DESC desc{};
-    ID3D11Device* acquired_device = nullptr;
-    ID3D11DeviceContext* acquired_context = nullptr;
+    ID3D11Device *acquired_device = nullptr;
+    ID3D11DeviceContext *acquired_context = nullptr;
     bool ready = false;
     constexpr size_t maximum_attempts = 300;
     for (size_t attempt = 0; attempt < maximum_attempts; ++attempt)
@@ -91,23 +98,23 @@ void module::core::graphics::c_graphics::initialize()
     d3d11_device = acquired_device;
     d3d11_devicecontext = acquired_context;
 
-    void** orig_vtable = candidate.vtable;
+    void **orig_vtable = candidate.vtable;
     constexpr size_t vtable_size = 18;
 
-    static void** shadow_vtable = nullptr;
+    static void **shadow_vtable = nullptr;
     if (!shadow_vtable)
     {
-        shadow_vtable = new void* [vtable_size];
-        memcpy(shadow_vtable, orig_vtable, sizeof(void*) * vtable_size);
+        shadow_vtable = new void *[vtable_size];
+        memcpy(shadow_vtable, orig_vtable, sizeof(void *) * vtable_size);
     }
 
     org_present = reinterpret_cast<present_t>(orig_vtable[8]);
-    shadow_vtable[8] = reinterpret_cast<void*>(&hk_present);
+    shadow_vtable[8] = reinterpret_cast<void *>(&hk_present);
 
     org_resize_buffer = reinterpret_cast<resize_buffer_t>(orig_vtable[13]);
-    shadow_vtable[13] = reinterpret_cast<void*>(&hk_resize_buffers);
+    shadow_vtable[13] = reinterpret_cast<void *>(&hk_resize_buffers);
 
-    *reinterpret_cast<void***>(swapchain) = shadow_vtable;
+    *reinterpret_cast<void ***>(swapchain) = shadow_vtable;
 
     org_window_proc = reinterpret_cast<WNDPROC>(
         SetWindowLongPtrW(window_handle, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&hk_wndproc)));
@@ -120,7 +127,7 @@ bool module::core::graphics::c_graphics::initialize_imgui()
 {
     ImGui::CreateContext();
 
-    ImGuiIO& io = ImGui::GetIO();
+    ImGuiIO &io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
     io.ConfigDockingWithShift = false;
     io.ConfigDockingTransparentPayload = true;
@@ -134,13 +141,14 @@ bool module::core::graphics::c_graphics::initialize_imgui()
 
     if (!d3d11_rendertargetview)
     {
-        ID3D11Texture2D* bb = nullptr;
-        if (SUCCEEDED(swapchain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&bb))))
+        ID3D11Texture2D *bb = nullptr;
+        if (SUCCEEDED(swapchain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(&bb))))
         {
             d3d11_device->CreateRenderTargetView(bb, nullptr, &d3d11_rendertargetview);
             bb->Release();
         }
-        else return false;
+        else
+            return false;
     }
 
     ImGui_ImplWin32_Init(window_handle);
@@ -150,8 +158,7 @@ bool module::core::graphics::c_graphics::initialize_imgui()
     // is what gives its labels the coloured icons; the editor uses Consolas.
     // Everything is loaded defensively so a machine without a font still runs
     // with the built-in bitmap font instead of asserting.
-    static auto font_exists = [](const char* path) -> bool
-    {
+    static auto font_exists = [](const char *path) -> bool {
         const DWORD attributes = GetFileAttributesA(path);
         return attributes != INVALID_FILE_ATTRIBUTES;
     };
@@ -169,7 +176,8 @@ bool module::core::graphics::c_graphics::initialize_imgui()
         0,
     };
     static const ImWchar icon_ranges[] = {
-        0xE700, 0xEC00, // Segoe MDL2 Assets private-use icon block
+        0xE700,
+        0xEC00, // Segoe MDL2 Assets private-use icon block
         0,
     };
 
@@ -180,7 +188,7 @@ bool module::core::graphics::c_graphics::initialize_imgui()
     main_cfg.OversampleV = 1;
     main_cfg.PixelSnapH = true;
 
-    ImFont* ui_font = nullptr;
+    ImFont *ui_font = nullptr;
     if (font_exists("C:\\Windows\\Fonts\\segoeui.ttf"))
         ui_font = io.Fonts->AddFontFromFileTTF("C:\\Windows\\Fonts\\segoeui.ttf", font_size, &main_cfg, ui_ranges);
 
@@ -205,7 +213,7 @@ bool module::core::graphics::c_graphics::initialize_imgui()
 
     io.Fonts->Build();
 
-    ImGuiStyle& style = ImGui::GetStyle();
+    ImGuiStyle &style = ImGui::GetStyle();
 
     // Neutral #121212 surfaces, hairline borders and small radii. Interactive
     // elements are white on dark instead of a coloured accent, which keeps the
@@ -238,12 +246,12 @@ bool module::core::graphics::c_graphics::initialize_imgui()
 
     style.WindowTitleAlign = ImVec2(0.0f, 0.5f);
 
-    ImVec4* colors = style.Colors;
+    ImVec4 *colors = style.Colors;
     colors[ImGuiCol_Text] = ImVec4(0.90f, 0.90f, 0.91f, 1.00f);
     colors[ImGuiCol_TextDisabled] = ImVec4(0.52f, 0.53f, 0.55f, 1.00f);
-    colors[ImGuiCol_WindowBg] = ImVec4(0.071f, 0.071f, 0.071f, 1.00f);   // #121212
-    colors[ImGuiCol_ChildBg] = ImVec4(0.078f, 0.078f, 0.078f, 1.00f);    // #141414
-    colors[ImGuiCol_PopupBg] = ImVec4(0.086f, 0.086f, 0.086f, 1.00f);    // #161616
+    colors[ImGuiCol_WindowBg] = ImVec4(0.071f, 0.071f, 0.071f, 1.00f); // #121212
+    colors[ImGuiCol_ChildBg] = ImVec4(0.078f, 0.078f, 0.078f, 1.00f);  // #141414
+    colors[ImGuiCol_PopupBg] = ImVec4(0.086f, 0.086f, 0.086f, 1.00f);  // #161616
     colors[ImGuiCol_Border] = ImVec4(1.00f, 1.00f, 1.00f, 0.08f);
     colors[ImGuiCol_BorderShadow] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
     colors[ImGuiCol_FrameBg] = ImVec4(1.00f, 1.00f, 1.00f, 0.045f);
@@ -313,10 +321,10 @@ bool module::core::graphics::c_graphics::initialize_imgui()
         data.pSysMem = ui::icon_atlas_rgba;
         data.SysMemPitch = (UINT)ui::icon_atlas_width * 4;
 
-        ID3D11Texture2D* texture = nullptr;
+        ID3D11Texture2D *texture = nullptr;
         if (SUCCEEDED(d3d11_device->CreateTexture2D(&desc, &data, &texture)))
         {
-            ID3D11ShaderResourceView* view = nullptr;
+            ID3D11ShaderResourceView *view = nullptr;
             if (SUCCEEDED(d3d11_device->CreateShaderResourceView(texture, nullptr, &view)))
                 ui::c_ui::icon_atlas = view;
             texture->Release();
@@ -328,7 +336,7 @@ bool module::core::graphics::c_graphics::initialize_imgui()
     return true;
 }
 
-HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain* swapchain, UINT sync, UINT flags)
+HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain *swapchain, UINT sync, UINT flags)
 {
     static std::once_flag imgui_init;
     std::call_once(imgui_init, []() { graphics->is_imgui_initialized = graphics->initialize_imgui(); });
@@ -337,8 +345,8 @@ HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain* sw
 
     if (!graphics->d3d11_rendertargetview)
     {
-        ID3D11Texture2D* bb = nullptr;
-        if (SUCCEEDED(swapchain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void**>(&bb))))
+        ID3D11Texture2D *bb = nullptr;
+        if (SUCCEEDED(swapchain->GetBuffer(0, __uuidof(ID3D11Texture2D), reinterpret_cast<void **>(&bb))))
         {
             graphics->d3d11_device->CreateRenderTargetView(bb, nullptr, &graphics->d3d11_rendertargetview);
             bb->Release();
@@ -363,7 +371,9 @@ HRESULT WINAPI module::core::graphics::c_graphics::hk_present(IDXGISwapChain* sw
     return graphics->org_present(swapchain, sync, flags);
 }
 
-HRESULT WINAPI module::core::graphics::c_graphics::hk_resize_buffers(IDXGISwapChain* swapchain, UINT buffer_count, UINT width, UINT height, DXGI_FORMAT fmt, UINT flags)
+HRESULT WINAPI module::core::graphics::c_graphics::hk_resize_buffers(IDXGISwapChain *swapchain, UINT buffer_count,
+                                                                     UINT width, UINT height, DXGI_FORMAT fmt,
+                                                                     UINT flags)
 {
     graphics->safe_release(graphics->d3d11_rendertargetview);
     return graphics->org_resize_buffer(swapchain, buffer_count, width, height, fmt, flags);
@@ -387,10 +397,23 @@ LRESULT CALLBACK module::core::graphics::c_graphics::hk_wndproc(HWND hwnd, UINT 
 
     switch (msg)
     {
-    case 522: case 513: case 533: case 514: case 134:
-    case 516: case 517: case 258: case 257: case 132:
-    case 127: case 255: case 523: case 524: case 793:
-        if (show_ui) return true;
+    case 522:
+    case 513:
+    case 533:
+    case 514:
+    case 134:
+    case 516:
+    case 517:
+    case 258:
+    case 257:
+    case 132:
+    case 127:
+    case 255:
+    case 523:
+    case 524:
+    case 793:
+        if (show_ui)
+            return true;
         break;
     }
 

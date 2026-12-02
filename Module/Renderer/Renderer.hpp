@@ -7,19 +7,20 @@
 #include <cstdio>
 #include <managers/logging/logging.h>
 
-
 namespace Renderer
 {
-    inline void AddConsoleLog(const char* level, const char* source, const char* message)
-    {
-        char buf[1024];
-        snprintf(buf, sizeof(buf), ("[%s] %s: %s"), level, source, message);
+inline void AddConsoleLog(const char *level, const char *source, const char *message)
+{
+    char buf[1024];
+    snprintf(buf, sizeof(buf), ("[%s] %s: %s"), level, source, message);
 #ifdef _DEBUG
-        OutputDebugStringA(buf);
-        OutputDebugStringA(("\n"));
+    OutputDebugStringA(buf);
+    OutputDebugStringA(("\n"));
 #endif
-        log_mgr.add_log(buf);
-    }
-
-    inline void Initialize() {}
+    log_mgr.add_log(buf);
 }
+
+inline void Initialize()
+{
+}
+} // namespace Renderer

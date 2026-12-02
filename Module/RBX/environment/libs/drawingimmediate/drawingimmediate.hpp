@@ -2,72 +2,76 @@
 
 #include <atomic>
 #include <cstdint>
-#include <mutex>
-#include <vector>
 #include <imgui.h>
 #include <lstate.h>
 #include <lualib.h>
+#include <mutex>
+#include <vector>
 
 namespace DrawingImmediate
 {
-    // ── Paint callback entry ──────────────────────────────────
-    struct PaintCallback
+// ── Paint callback entry ──────────────────────────────────
+struct PaintCallback
+{
+    int ref = LUA_NOREF; // lua registry ref to callback function
+    int zIndex = 0;
+};
+
+// ── Per-frame paint context ───────────────────────────────
+struct PaintPaintPaint
+{
+    int zIndex = 0;
+    ImDrawList *drawList = nullptr;
+};
+
+// ── PaintHandle userdata ──────────────────────────────────
+struct PaintHandle
+{
+    int zIndex = 0;
+    struct Conn
     {
-        int ref = LUA_NOREF;        // lua registry ref to callback function
-        int zIndex = 0;
+        int id;
+        int ref;
     };
+    std::vector<Conn> connections;
+};
 
-    // ── Per-frame paint context ───────────────────────────────
-    struct PaintPaintPaint
-    {
-        int zIndex = 0;
-        ImDrawList* drawList = nullptr;
-    };
+// ── Globals ───────────────────────────────────────────────
+extern std::vector<PaintCallback> g_PaintCallbacks;
+extern std::mutex g_PaintMutex;
 
-    // ── PaintHandle userdata ──────────────────────────────────
-    struct PaintHandle
-    {
-        int zIndex = 0;
-        struct Conn { int id; int ref; };
-        std::vector<Conn> connections;
-    };
+extern std::atomic<bool> g_InPaint;
+extern PaintPaintPaint g_CurrentPaint;
 
-    // ── Globals ───────────────────────────────────────────────
-    extern std::vector<PaintCallback> g_PaintCallbacks;
-    extern std::mutex g_PaintMutex;
+extern int g_ScreenWidth;
+extern int g_ScreenHeight;
 
-    extern std::atomic<bool> g_InPaint;
-    extern PaintPaintPaint g_CurrentPaint;
+// ── Public ────────────────────────────────────────────────
+bool IsInPaint();
+void Render(lua_State *L);
+void RenderOverlay();
+void ClearAll();
 
-    extern int g_ScreenWidth;
-    extern int g_ScreenHeight;
+// ── PaintHandle metatable methods ────────────────────────
+int L_PH_Connect(lua_State *L);
+int L_PH_Disconnect(lua_State *L);
+int L_PH_Clear(lua_State *L);
 
-    // ── Public ────────────────────────────────────────────────
-    bool IsInPaint();
-    void Render(lua_State* L);
-    void RenderOverlay();
-    void ClearAll();
+// ── Lua API: GetPaint ────────────────────────────────────
+int L_GetPaint(lua_State *L);
 
-    // ── PaintHandle metatable methods ────────────────────────
-    int L_PH_Connect(lua_State* L);
-    int L_PH_Disconnect(lua_State* L);
-    int L_PH_Clear(lua_State* L);
+// ── Drawing primitives (only valid inside paint callback) ─
+int L_Line(lua_State *L);
+int L_Circle(lua_State *L);
+int L_FilledCircle(lua_State *L);
+int L_Triangle(lua_State *L);
+int L_FilledTriangle(lua_State *L);
+int L_Rectangle(lua_State *L);
+int L_FilledRectangle(lua_State *L);
+int L_Quad(lua_State *L);
+int L_FilledQuad(lua_State *L);
+int L_Text(lua_State *L);
+int L_OutlinedText(lua_State *L);
 
-    // ── Lua API: GetPaint ────────────────────────────────────
-    int L_GetPaint(lua_State* L);
-
-    // ── Drawing primitives (only valid inside paint callback) ─
-    int L_Line(lua_State* L);
-    int L_Circle(lua_State* L);
-    int L_FilledCircle(lua_State* L);
-    int L_Triangle(lua_State* L);
-    int L_FilledTriangle(lua_State* L);
-    int L_Rectangle(lua_State* L);
-    int L_FilledRectangle(lua_State* L);
-    int L_Quad(lua_State* L);
-    int L_FilledQuad(lua_State* L);
-    int L_Text(lua_State* L);
-    int L_OutlinedText(lua_State* L);
-
-    void register_lib(lua_State* L);
-}
+void register_lib(lua_State *L);
+} // namespace DrawingImmediate

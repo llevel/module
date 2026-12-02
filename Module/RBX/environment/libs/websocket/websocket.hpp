@@ -5,17 +5,17 @@
 
 namespace Websocket
 {
-    void register_lib(lua_State* L);
-    void teardown();
-}
+void register_lib(lua_State *L);
+void teardown();
+} // namespace Websocket
 
 namespace module::core::environment
 {
-    struct c_websocket
-    {
-        void initialize(lua_State* L);
-        static void clear_all_no_state();
-    };
+struct c_websocket
+{
+    void initialize(lua_State *L);
+    static void clear_all_no_state();
+};
 
-    inline c_websocket websocket{};
-}
+inline c_websocket websocket{};
+} // namespace module::core::environment

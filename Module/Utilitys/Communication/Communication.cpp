@@ -1,14 +1,13 @@
-﻿#include <Utilitys/Communication/Communication.hpp>
-#include <RBX/task_scheduler/task_scheduler.hpp>
+﻿#include <RBX/task_scheduler/task_scheduler.hpp>
+#include <Utilitys/Communication/Communication.hpp>
 #include <Utilitys/Globals.hpp>
 #include <Utilitys/Log.hpp>
 #include <thread>
 
-
-bool ReadExactSocket(SOCKET Socket, void* Buffer, size_t Size)
+bool ReadExactSocket(SOCKET Socket, void *Buffer, size_t Size)
 {
     size_t Total = 0;
-    char* Out = static_cast<char*>(Buffer);
+    char *Out = static_cast<char *>(Buffer);
     while (Total < Size)
     {
         int Received = recv(Socket, Out + Total, static_cast<int>(Size - Total), 0);
@@ -31,7 +30,7 @@ void TcpServer()
     SOCKET ClientSocket = INVALID_SOCKET;
 
     addrinfo Hints{};
-    addrinfo* Result = nullptr;
+    addrinfo *Result = nullptr;
 
     Hints.ai_family = AF_INET;
     Hints.ai_socktype = SOCK_STREAM;
@@ -53,7 +52,7 @@ void TcpServer()
     }
 
     BOOL Opt = TRUE;
-    setsockopt(ListenSocket, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&Opt), sizeof(Opt));
+    setsockopt(ListenSocket, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char *>(&Opt), sizeof(Opt));
     if (bind(ListenSocket, Result->ai_addr, static_cast<int>(Result->ai_addrlen)) == SOCKET_ERROR)
     {
         LOGF("Communication", "TCP bind failed: %d", WSAGetLastError());

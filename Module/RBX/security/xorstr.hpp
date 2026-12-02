@@ -3,39 +3,38 @@
 // Compile-time XOR string obfuscation (minimal implementation)
 // ("hello") returns a const char* with runtime-decrypted string
 
-#include <array>
-#include <cstdint>
-#include <cstddef>
 #include <Oxorany/Oxorany.h>
+#include <array>
+#include <cstddef>
+#include <cstdint>
 
 namespace xorstr_detail
 {
-    constexpr uint64_t key = 0x5A5A5A5A5A5A5A5Aull;
+constexpr uint64_t key = 0x5A5A5A5A5A5A5A5Aull;
 
-    template<size_t N>
-    struct encrypted_string
+template <size_t N> struct encrypted_string
+{
+    mutable char data[N];
+    mutable bool decrypted = false;
+
+    constexpr encrypted_string(const char (&str)[N]) : data{}, decrypted(false)
     {
-        mutable char data[N];
-        mutable bool decrypted = false;
+        for (size_t i = 0; i < N; ++i)
+            data[i] = str[i] ^ static_cast<char>((key >> ((i % 8) * 8)) & 0xFF);
+    }
 
-        constexpr encrypted_string(const char (&str)[N]) : data{}, decrypted(false)
+    const char *decrypt() const
+    {
+        if (!decrypted)
         {
             for (size_t i = 0; i < N; ++i)
-                data[i] = str[i] ^ static_cast<char>((key >> ((i % 8) * 8)) & 0xFF);
+                data[i] ^= static_cast<char>((key >> ((i % 8) * 8)) & 0xFF);
+            decrypted = true;
         }
+        return data;
+    }
+};
+} // namespace xorstr_detail
 
-        const char* decrypt() const
-        {
-            if (!decrypted)
-            {
-                for (size_t i = 0; i < N; ++i)
-                    data[i] ^= static_cast<char>((key >> ((i % 8) * 8)) & 0xFF);
-                decrypted = true;
-            }
-            return data;
-        }
-    };
-}
-
-#define (str) (xorstr_detail::encrypted_string<sizeof(str)>(str).decrypt())
-#define (str) (str)
+#define(str)(xorstr_detail::encrypted_string<sizeof(str)>(str).decrypt())
+#define(str)(str)

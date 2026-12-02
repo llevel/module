@@ -1,19 +1,19 @@
 #include "hooks.hpp"
 
-#include <lapi.h>
-#include <lgc.h>
-#include <ldebug.h>
 #include <Utilitys/Globals.hpp>
+#include <lapi.h>
+#include <ldebug.h>
+#include <lgc.h>
 
+#include <RBX/environment/libs/closures/closures.hpp>
 #include <RBX/environment/libs/http/http.hpp>
 #include <RBX/environment/libs/miscellaneous/miscellaneous.hpp>
 #include <RBX/environment/libs/oth/oth.hpp>
-#include <RBX/environment/libs/closures/closures.hpp>
 #include <RBX/environment/libs/reflection/reflection.hpp>
 #include <cstring>
 #include <string>
-#include <vector>
 #include <unordered_set>
+#include <vector>
 
 lua_CFunction original_index = nullptr;
 lua_CFunction original_newindex = nullptr;
@@ -21,62 +21,157 @@ lua_CFunction original_namecall = nullptr;
 static const char g_NativeInstanceIndexKey = 0;
 
 static std::unordered_set<std::string> blocked_funcs = {
-    "Load", "OpenScreenshotsFolder", "OpenVideosFolder", "AddCoreScriptLocal",
-    "SaveScriptProfilingData", "GetRobuxBalance", "PerformPurchase", "PerformPurchaseV2",
-    "PerformBulkPurchase", "PerformSubscriptionPurchase", "PerformSubscriptionPurchaseV2",
-    "PerformCancelSubscription", "PromptPurchase", "PromptProductPurchase",
-    "PromptGamePassPurchase", "PromptBundlePurchase", "PromptBulkPurchase",
-    "PromptRobloxPurchase", "PromptThirdPartyPurchase", "PromptPremiumPurchase",
-    "PromptSubscriptionPurchase", "PromptCancelSubscription", "PromptNativePurchase",
-    "PromptNativePurchaseWithLocalPlayer", "PromptNativePurchaseWithLocalPlayerWithPaymentSessionId",
-    "PromptNativePurchaseWithPaymentSessionId", "PromptCollectiblesPurchase",
-    "PrepareCollectiblesPurchase", "GetUserSubscriptionPaymentHistoryAsync",
-    "GetUserSubscriptionDetailsInternalAsync", "GetUserSubscriptionStatusAsync",
-    "ReportAbuse", "ReportAbuseV3", "TakeScreenshot", "ToggleRecording",
-    "OpenBrowserWindow", "OpenNativeOverlay", "ExecuteJavaScript", "ReturnToJavaScript",
-    "SendCommand", "EmitHybridEvent", "OpenWeChatAuthWindow", "BroadcastNotification",
-    "OpenUrl", "DetectUrl", "RegisterLuaUrl", "StartLuaUrlDelivery", "StopLuaUrlDelivery",
-    "SwitchToSettingsApp", "SupportsSwitchToSettingsApp", "GetLastLuaUrl",
-    "GetAndClearLastPendingUrl", "IsUrlRegistered", "RequestInternal", "requestInternal",
-    "RequestAsync", "GetAsync", "PostAsync", "GetAsyncFullUrl", "PostAsyncFullUrl",
-    "RequestLimitedAsync", "HttpRequestAsync", "GetApiV1", "InvokeAsync",
-    "RegisterOpenCloud", "CaptureScreenshot", "CreatePostAsync", "DeleteCapture",
-    "DeleteCapturesAsync", "GetCaptureFilePathAsync", "GetCaptureUploadDataAsync",
-    "GetCaptureSizeAsync", "GetCaptureStorageSizeAsync", "RetrieveCaptures",
-    "SaveCaptureToExternalStorage", "SaveCapturesToExternalStorageAsync",
-    "SaveScreenshotCapture", "PromptSaveCapturesToGallery", "PromptShareCapture",
-    "PostToFeedAsync", "Call", "GetLast", "GetMessageId",
-    "GetProtocolMethodRequestMessageId", "GetProtocolMethodResponseMessageId",
-    "MakeRequest", "Publish", "PublishProtocolMethodRequest",
-    "PublishProtocolMethodResponse", "Subscribe", "SubscribeToProtocolMethodRequest",
-    "SubscribeToProtocolMethodResponse", "GetCredentialsHeaders", "GetDeviceAccessToken",
-    "GetDeviceIntegrityToken", "GetDeviceIntegrityTokenYield", "NoPromptApplyProfileConfiguration", "NoPromptCreateOutfit",
-    "NoPromptDeleteOutfit", "NoPromptRenameOutfit", "NoPromptSaveAvatar",
-    "NoPromptSaveAvatarThumbnailCustomization", "NoPromptSetFavorite",
-    "NoPromptUpdateOutfit", "PerformCreateOutfitWithDescription", "PerformDeleteOutfit",
-    "PerformRenameOutfit", "PerformSaveAvatarWithDescription", "PerformSetFavorite",
-    "PerformUpdateOutfit", "PromptCreateOutfit", "PromptDeleteOutfit",
-    "PromptRenameOutfit", "PromptSaveAvatar", "PromptSetFavorite", "PromptUpdateOutfit",
-    "SetAllowInventoryReadAccess", "PromptAllowInventoryReadAccess",
-    "SignalCreateOutfitFailed", "SignalCreateOutfitPermissionDenied",
-    "SignalDeleteOutfitFailed", "SignalDeleteOutfitPermissionDenied",
-    "SignalRenameOutfitFailed", "SignalRenameOutfitPermissionDenied",
-    "SignalSaveAvatarPermissionDenied", "SignalSetFavoriteFailed",
-    "SignalSetFavoritePermissionDenied", "SignalUpdateOutfitFailed",
-    "SignalUpdateOutfitPermissionDenied", "GetLocalFileContents", "SetBaseUrl",
-    "FetchAssetWithFormat", "RegisterUGCValidationFunction", "PerformManagedUpdate",
-    "SetPurchasePromptIsShown", "DumpToFileAsync", "Run", "OpenInBrowser_DONOTUSE",
-    "TryInstallPlugin", "PromptImportFile", "PromptImportFiles", "UninstallPlugin",
+    "Load",
+    "OpenScreenshotsFolder",
+    "OpenVideosFolder",
+    "AddCoreScriptLocal",
+    "SaveScriptProfilingData",
+    "GetRobuxBalance",
+    "PerformPurchase",
+    "PerformPurchaseV2",
+    "PerformBulkPurchase",
+    "PerformSubscriptionPurchase",
+    "PerformSubscriptionPurchaseV2",
+    "PerformCancelSubscription",
+    "PromptPurchase",
+    "PromptProductPurchase",
+    "PromptGamePassPurchase",
+    "PromptBundlePurchase",
+    "PromptBulkPurchase",
+    "PromptRobloxPurchase",
+    "PromptThirdPartyPurchase",
+    "PromptPremiumPurchase",
+    "PromptSubscriptionPurchase",
+    "PromptCancelSubscription",
+    "PromptNativePurchase",
+    "PromptNativePurchaseWithLocalPlayer",
+    "PromptNativePurchaseWithLocalPlayerWithPaymentSessionId",
+    "PromptNativePurchaseWithPaymentSessionId",
+    "PromptCollectiblesPurchase",
+    "PrepareCollectiblesPurchase",
+    "GetUserSubscriptionPaymentHistoryAsync",
+    "GetUserSubscriptionDetailsInternalAsync",
+    "GetUserSubscriptionStatusAsync",
+    "ReportAbuse",
+    "ReportAbuseV3",
+    "TakeScreenshot",
+    "ToggleRecording",
+    "OpenBrowserWindow",
+    "OpenNativeOverlay",
+    "ExecuteJavaScript",
+    "ReturnToJavaScript",
+    "SendCommand",
+    "EmitHybridEvent",
+    "OpenWeChatAuthWindow",
+    "BroadcastNotification",
+    "OpenUrl",
+    "DetectUrl",
+    "RegisterLuaUrl",
+    "StartLuaUrlDelivery",
+    "StopLuaUrlDelivery",
+    "SwitchToSettingsApp",
+    "SupportsSwitchToSettingsApp",
+    "GetLastLuaUrl",
+    "GetAndClearLastPendingUrl",
+    "IsUrlRegistered",
+    "RequestInternal",
+    "requestInternal",
+    "RequestAsync",
+    "GetAsync",
+    "PostAsync",
+    "GetAsyncFullUrl",
+    "PostAsyncFullUrl",
+    "RequestLimitedAsync",
+    "HttpRequestAsync",
+    "GetApiV1",
+    "InvokeAsync",
+    "RegisterOpenCloud",
+    "CaptureScreenshot",
+    "CreatePostAsync",
+    "DeleteCapture",
+    "DeleteCapturesAsync",
+    "GetCaptureFilePathAsync",
+    "GetCaptureUploadDataAsync",
+    "GetCaptureSizeAsync",
+    "GetCaptureStorageSizeAsync",
+    "RetrieveCaptures",
+    "SaveCaptureToExternalStorage",
+    "SaveCapturesToExternalStorageAsync",
+    "SaveScreenshotCapture",
+    "PromptSaveCapturesToGallery",
+    "PromptShareCapture",
+    "PostToFeedAsync",
+    "Call",
+    "GetLast",
+    "GetMessageId",
+    "GetProtocolMethodRequestMessageId",
+    "GetProtocolMethodResponseMessageId",
+    "MakeRequest",
+    "Publish",
+    "PublishProtocolMethodRequest",
+    "PublishProtocolMethodResponse",
+    "Subscribe",
+    "SubscribeToProtocolMethodRequest",
+    "SubscribeToProtocolMethodResponse",
+    "GetCredentialsHeaders",
+    "GetDeviceAccessToken",
+    "GetDeviceIntegrityToken",
+    "GetDeviceIntegrityTokenYield",
+    "NoPromptApplyProfileConfiguration",
+    "NoPromptCreateOutfit",
+    "NoPromptDeleteOutfit",
+    "NoPromptRenameOutfit",
+    "NoPromptSaveAvatar",
+    "NoPromptSaveAvatarThumbnailCustomization",
+    "NoPromptSetFavorite",
+    "NoPromptUpdateOutfit",
+    "PerformCreateOutfitWithDescription",
+    "PerformDeleteOutfit",
+    "PerformRenameOutfit",
+    "PerformSaveAvatarWithDescription",
+    "PerformSetFavorite",
+    "PerformUpdateOutfit",
+    "PromptCreateOutfit",
+    "PromptDeleteOutfit",
+    "PromptRenameOutfit",
+    "PromptSaveAvatar",
+    "PromptSetFavorite",
+    "PromptUpdateOutfit",
+    "SetAllowInventoryReadAccess",
+    "PromptAllowInventoryReadAccess",
+    "SignalCreateOutfitFailed",
+    "SignalCreateOutfitPermissionDenied",
+    "SignalDeleteOutfitFailed",
+    "SignalDeleteOutfitPermissionDenied",
+    "SignalRenameOutfitFailed",
+    "SignalRenameOutfitPermissionDenied",
+    "SignalSaveAvatarPermissionDenied",
+    "SignalSetFavoriteFailed",
+    "SignalSetFavoritePermissionDenied",
+    "SignalUpdateOutfitFailed",
+    "SignalUpdateOutfitPermissionDenied",
+    "GetLocalFileContents",
+    "SetBaseUrl",
+    "FetchAssetWithFormat",
+    "RegisterUGCValidationFunction",
+    "PerformManagedUpdate",
+    "SetPurchasePromptIsShown",
+    "DumpToFileAsync",
+    "Run",
+    "OpenInBrowser_DONOTUSE",
+    "TryInstallPlugin",
+    "PromptImportFile",
+    "PromptImportFiles",
+    "UninstallPlugin",
 };
 
 static std::unordered_set<std::string> blocked_services = {
-    "BrowserService", "ScriptContext", "ScriptProfilerService", "MicroProfilerService",
-    "TestService", "StudioService", "AccountService", "MessageBusService",
-    "OpenCloudService", "HttpRbxApiService", "AvatarEditorService", "CaptureService",
-    "LinkingService",
+    "BrowserService",      "ScriptContext",  "ScriptProfilerService", "MicroProfilerService", "TestService",
+    "StudioService",       "AccountService", "MessageBusService",     "OpenCloudService",     "HttpRbxApiService",
+    "AvatarEditorService", "CaptureService", "LinkingService",
 };
 
-static std::string sanitize_key(const char* str, size_t len)
+static std::string sanitize_key(const char *str, size_t len)
 {
     std::string key;
     key.reserve(len);
@@ -88,12 +183,12 @@ static std::string sanitize_key(const char* str, size_t len)
     return key;
 }
 
-static bool is_executor_state(lua_State* L)
+static bool is_executor_state(lua_State *L)
 {
     if (!L || !L->userdata)
         return false;
 
-    auto* data = static_cast<RobloxExtraSpace*>(L->userdata);
+    auto *data = static_cast<RobloxExtraSpace *>(L->userdata);
 
     if (data->Capabilities == Shared::MaxCapabilities)
         return true;
@@ -105,11 +200,11 @@ static bool is_executor_state(lua_State* L)
     // identify executor threads by capabilities or executor-tagged callstack frames.
     if (L->ci && L->base_ci)
     {
-        for (CallInfo* ci = L->ci; ci > L->base_ci; --ci)
+        for (CallInfo *ci = L->ci; ci > L->base_ci; --ci)
         {
             if (!ci->func || !ttisfunction(ci->func))
                 continue;
-            Closure* cl = clvalue(ci->func);
+            Closure *cl = clvalue(ci->func);
             if (!cl->isC)
             {
                 if (cl->l.p && cl->l.p->userdata == &Shared::MaxCapabilities)
@@ -127,7 +222,7 @@ static bool is_executor_state(lua_State* L)
 
 #include <RBX/environment/libs/signals/signals.hpp>
 
-static int BindToRenderStep_Wrapper(lua_State* L)
+static int BindToRenderStep_Wrapper(lua_State *L)
 {
     Signals::RecordRenderStepBinding(L);
     lua_pushvalue(L, lua_upvalueindex(1));
@@ -136,7 +231,7 @@ static int BindToRenderStep_Wrapper(lua_State* L)
     return lua_gettop(L);
 }
 
-static int UnbindFromRenderStep_Wrapper(lua_State* L)
+static int UnbindFromRenderStep_Wrapper(lua_State *L)
 {
     Signals::ForgetRenderStepBindingByArg(L);
     lua_pushvalue(L, lua_upvalueindex(1));
@@ -145,10 +240,10 @@ static int UnbindFromRenderStep_Wrapper(lua_State* L)
     return lua_gettop(L);
 }
 
-static bool push_executor_method(lua_State* L, const std::string& key)
+static bool push_executor_method(lua_State *L, const std::string &key)
 {
     lua_CFunction function = nullptr;
-    const char* registryKey = nullptr;
+    const char *registryKey = nullptr;
     if (key == "HttpGet")
     {
         function = module::core::environment::c_http::http_get;
@@ -193,21 +288,22 @@ static bool push_executor_method(lua_State* L, const std::string& key)
     return true;
 }
 
-static inline void sync_executor_tls_capabilities(lua_State* L)
+static inline void sync_executor_tls_capabilities(lua_State *L)
 {
     if (!L || !L->userdata)
         return;
 
-    auto* data = static_cast<RobloxExtraSpace*>(L->userdata);
+    auto *data = static_cast<RobloxExtraSpace *>(L->userdata);
     if (data->Capabilities != Shared::MaxCapabilities)
         return;
 
-    const uintptr_t identity_ptr = Roblox::GetIdentityStruct(*reinterpret_cast<uintptr_t*>(Offsets::RobloxThread::IdentityPtr));
+    const uintptr_t identity_ptr =
+        Roblox::GetIdentityStruct(*reinterpret_cast<uintptr_t *>(Offsets::RobloxThread::IdentityPtr));
     if (!identity_ptr)
         return;
 
-    auto* tlsId = reinterpret_cast<uint64_t*>(identity_ptr);
-    auto* tlsCaps = reinterpret_cast<uint64_t*>(identity_ptr + Offsets::Capabilities::Capabilities);
+    auto *tlsId = reinterpret_cast<uint64_t *>(identity_ptr);
+    auto *tlsCaps = reinterpret_cast<uint64_t *>(identity_ptr + Offsets::Capabilities::Capabilities);
     if (*tlsId != static_cast<uint64_t>(data->Identity) || (*tlsCaps & 0x3FULL) != 0x3FULL)
     {
         *tlsId = static_cast<uint64_t>(data->Identity);
@@ -215,7 +311,7 @@ static inline void sync_executor_tls_capabilities(lua_State* L)
     }
 }
 
-int index_hook(lua_State* L)
+int index_hook(lua_State *L)
 {
     sync_executor_tls_capabilities(L);
 
@@ -226,7 +322,7 @@ int index_hook(lua_State* L)
     if (lua_isstring(L, 2))
     {
         size_t len = 0;
-        const char* str = lua_tolstring(L, 2, &len);
+        const char *str = lua_tolstring(L, 2, &len);
         if (str)
             key = sanitize_key(str, len);
     }
@@ -270,7 +366,7 @@ int index_hook(lua_State* L)
     return original_index(L);
 }
 
-int newindex_hook(lua_State* L)
+int newindex_hook(lua_State *L)
 {
     sync_executor_tls_capabilities(L);
 
@@ -278,7 +374,7 @@ int newindex_hook(lua_State* L)
         return original_newindex(L);
 
     size_t len = 0;
-    const char* str = lua_tolstring(L, 2, &len);
+    const char *str = lua_tolstring(L, 2, &len);
     std::string key = str ? sanitize_key(str, len) : std::string();
 
     // Record callback-property assignments (e.g. game.OnClose = func) so
@@ -293,7 +389,7 @@ int newindex_hook(lua_State* L)
     return original_newindex(L);
 }
 
-int namecall_hook(lua_State* L)
+int namecall_hook(lua_State *L)
 {
     Closures::RestoreNamecallAtom(L);
     sync_executor_tls_capabilities(L);
@@ -302,7 +398,7 @@ int namecall_hook(lua_State* L)
     std::string key;
     if (L->namecall)
     {
-        const char* str = L->namecall->data;
+        const char *str = L->namecall->data;
         size_t len = L->namecall->len;
         if (str)
             key = sanitize_key(str, len);
@@ -327,7 +423,7 @@ int namecall_hook(lua_State* L)
     {
         if (push_executor_method(L, key))
         {
-            Closure* method = clvalue(luaA_toobject(L, -1));
+            Closure *method = clvalue(luaA_toobject(L, -1));
             if (Closures::HookRecords.contains(method))
             {
                 lua_insert(L, 1);
@@ -364,11 +460,11 @@ int namecall_hook(lua_State* L)
     // instance:Method(...) and instance.Method(instance, ...) agree.
     // Resolving a colon-call's bound method must not also invoke a user
     // __index hook: the VM's namecall dispatch never does that.
-    TString* methodName = L->namecall;
+    TString *methodName = L->namecall;
     const int methodSlot = L->cachedslot;
     // The native index closure carries its own cache upvalues. Calling its
     // C entrypoint under a __namecall frame would supply the wrong upvalues.
-    lua_pushlightuserdata(L, const_cast<char*>(&g_NativeInstanceIndexKey));
+    lua_pushlightuserdata(L, const_cast<char *>(&g_NativeInstanceIndexKey));
     lua_rawget(L, LUA_REGISTRYINDEX);
     lua_pushvalue(L, 1);
     lua_pushlstring(L, key.data(), key.size());
@@ -385,7 +481,7 @@ int namecall_hook(lua_State* L)
     }
     if (lua_isfunction(L, -1))
     {
-        Closure* method = clvalue(luaA_toobject(L, -1));
+        Closure *method = clvalue(luaA_toobject(L, -1));
         if (Closures::HookRecords.contains(method))
         {
             lua_insert(L, 1);
@@ -402,7 +498,7 @@ bool IsInstanceNamecallFunction(lua_CFunction function)
     return function == namecall_hook || function == original_namecall;
 }
 
-void initialize_hooks(lua_State* L)
+void initialize_hooks(lua_State *L)
 {
     int original_top = lua_gettop(L);
 
@@ -411,18 +507,18 @@ void initialize_hooks(lua_State* L)
     luaL_getmetafield(L, -1, "__index");
     if (lua_type(L, -1) == LUA_TFUNCTION)
     {
-        Closure* index_closure = clvalue(luaA_toobject(L, -1));
+        Closure *index_closure = clvalue(luaA_toobject(L, -1));
         if (original_index == nullptr)
             original_index = index_closure->c.f;
-        lua_pushlightuserdata(L, const_cast<char*>(&g_NativeInstanceIndexKey));
-    lua_rawget(L, LUA_REGISTRYINDEX);
+        lua_pushlightuserdata(L, const_cast<char *>(&g_NativeInstanceIndexKey));
+        lua_rawget(L, LUA_REGISTRYINDEX);
         if (!lua_isfunction(L, -1))
         {
             lua_pop(L, 1);
-            Closure* native = Closures::clone_closure(L, index_closure);
+            Closure *native = Closures::clone_closure(L, index_closure);
             native->c.f = original_index;
             Closures::push_closure(L, native);
-            lua_pushlightuserdata(L, const_cast<char*>(&g_NativeInstanceIndexKey));
+            lua_pushlightuserdata(L, const_cast<char *>(&g_NativeInstanceIndexKey));
             lua_insert(L, -2);
             lua_rawset(L, LUA_REGISTRYINDEX);
         }
@@ -435,7 +531,7 @@ void initialize_hooks(lua_State* L)
     luaL_getmetafield(L, -1, "__newindex");
     if (lua_type(L, -1) == LUA_TFUNCTION)
     {
-        Closure* newindex_closure = clvalue(luaA_toobject(L, -1));
+        Closure *newindex_closure = clvalue(luaA_toobject(L, -1));
         if (original_newindex == nullptr)
             original_newindex = newindex_closure->c.f;
         newindex_closure->c.f = newindex_hook;
@@ -445,7 +541,7 @@ void initialize_hooks(lua_State* L)
     luaL_getmetafield(L, -1, "__namecall");
     if (lua_type(L, -1) == LUA_TFUNCTION)
     {
-        Closure* namecall_closure = clvalue(luaA_toobject(L, -1));
+        Closure *namecall_closure = clvalue(luaA_toobject(L, -1));
         if (original_namecall == nullptr)
             original_namecall = namecall_closure->c.f;
         namecall_closure->c.f = namecall_hook;

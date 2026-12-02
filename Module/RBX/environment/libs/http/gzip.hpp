@@ -11,10 +11,10 @@
 
 namespace Gzip
 {
-    // Returns true and fills `out` when `data` holds a valid gzip stream.
-    // Returns false (leaving `out` untouched) when the stream is invalid.
-    bool Decompress(const std::string& data, std::string& out);
+// Returns true and fills `out` when `data` holds a valid gzip stream.
+// Returns false (leaving `out` untouched) when the stream is invalid.
+bool Decompress(const std::string &data, std::string &out);
 
-    // True when the buffer starts with the gzip magic bytes 1f 8b.
-    bool LooksGzipped(const std::string& data);
-}
+// True when the buffer starts with the gzip magic bytes 1f 8b.
+bool LooksGzipped(const std::string &data);
+} // namespace Gzip
