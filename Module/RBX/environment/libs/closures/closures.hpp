@@ -545,7 +545,7 @@ inline int HookCDispatcher(lua_State *L)
         const int nargs = lua_gettop(L);
         const char *tn = nargs >= 1 ? luaL_typename(L, 1) : nullptr;
         const bool badSelf = nargs < 1 || !tn || std::strcmp(tn, ("Instance")) != 0;
-        const bool badKey = nargs < 2 || (lua_type(L, 2) != LUA_TSTRING && lua_type(L, 2) != LUA_TNUMBER);
+        const bool badKey = nargs < 2 || lua_type(L, 2) != LUA_TSTRING;
         if (badSelf || badKey)
         {
             lua_getref(L, it->second.OriginalRef);

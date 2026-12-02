@@ -163,7 +163,7 @@ static int NamecallWrapperCall(lua_State *L)
 {
     const int nargs = lua_gettop(L);
     const char *tn = nargs >= 1 ? luaL_typename(L, 1) : nullptr;
-    if (nargs < 1 || !tn || std::strcmp(tn, ("Instance")) != 0)
+    if (nargs < 1 || !tn || std::strcmp(tn, ("Instance")) != 0 || !lua_namecallatom(L, nullptr))
     {
         Closure *orig = clvalue(index2addr(L, lua_upvalueindex(2)));
         if (orig && orig->isC && orig->c.f)
@@ -211,16 +211,26 @@ inline int hookmetamethod(lua_State *L)
         Closure *hookClosure = clvalue(luaA_toobject(L, 3));
         const bool isRestore = (target == hookClosure) || (hookClosure->isC && hookClosure->c.f == NamecallWrapperCall);
 
+        Closures::ensure_debug_info_hook(L);
         if (isRestore)
         {
+            Closures::UnhideClosure(L, target);
+            if (target->isC && target->c.f == NamecallWrapperCall && target->nupvalues >= 1 &&
+                ttisfunction(&target->c.upvals[0]))
+            {
+                Closures::UnhideClosure(L, clvalue(&target->c.upvals[0]));
+            }
             lua_pushvalue(L, 3);
             lua_setfield(L, mt_idx, "__namecall");
         }
         else
         {
+            Closures::HideClosure(L, hookClosure);
             lua_pushvalue(L, 3);
             lua_pushvalue(L, old_method);
             lua_pushcclosurek(L, NamecallWrapperCall, nullptr, 2, Closures::DispatchContinuation);
+            Closure *wrapper = clvalue(luaA_toobject(L, -1));
+            Closures::HideClosure(L, wrapper);
             lua_setfield(L, mt_idx, "__namecall");
         }
 
