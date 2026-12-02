@@ -2353,6 +2353,13 @@ static bool IsReplicableClass(const char *className)
                                      "ProximityPrompt",
                                      "Player",
                                      "Humanoid",
+                                     "Frame",
+                                     "TextButton",
+                                     "ImageButton",
+                                     "TextBox",
+                                     "ScrollingFrame",
+                                     "ArcHandles",
+                                     "Handles",
                                      nullptr};
 
     for (int i = 0; kClasses[i]; ++i)
